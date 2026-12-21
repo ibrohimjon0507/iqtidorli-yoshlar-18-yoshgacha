@@ -1,65 +1,125 @@
+import { manage } from "../../lib/staff.mjs";
 import { NextResponse } from "next/server";
 import postgres from "postgres";
-import { initial, change, expire } from "../../lib/engine.mjs";
+import { initial, expire } from "../../lib/engine.mjs";
+import { view, execute } from "../../lib/access.mjs";
+import { authenticate, digest, staffReady, intake } from "../../lib/auth.mjs";
 const sql = process.env.IQ_DATABASE_URL
-  ? postgres(process.env.IQ_DATABASE_URL, { prepare: false, max: 3 })
+  ? postgres(process.env.IQ_DATABASE_URL, {
+      max: 3,
+      prepare: false,
+      connect_timeout: 6,
+    })
   : null;
-const sessions = (globalThis.iqSessions ??= new Map());
-const send = (body, status = 200) =>
-  NextResponse.json(body, {
+const reply = (data, status = 200) =>
+  NextResponse.json(data, {
     status,
-    headers: { "Cache-Control": "private, no-store" },
+    headers: { "Cache-Control": "no-store, private" },
   });
+const flags = () => ({
+  ready: staffReady(),
+  open: intake(),
+  notice: process.env.IQ_NOTICE || "",
+  version: process.env.IQ_CONSENT_VERSION || "",
+});
 export async function POST(req) {
-  if (
-    new URL(req.headers.get("origin") || "https://invalid").host !==
-      req.headers.get("host") ||
-    req.headers.get("x-iq") !== "trial"
-  )
-    return send({ error: "Ruxsat yo‘q" }, 403);
-  let id = req.cookies.get("iq_session")?.value;
-  if (!/^[a-f0-9-]{36}$/.test(id || "")) id = crypto.randomUUID();
-  const raw = await req.text();
-  if (raw.length > 16000) return send({ error: "Matn juda katta" }, 413);
   try {
+    if (
+      new URL(req.headers.get("origin") || "https://invalid").host !==
+        req.headers.get("host") ||
+      req.headers.get("x-iq") !== "portal"
+    )
+      return reply({ error: "Ruxsat yo‘q" }, 403);
+    const raw = await req.text();
+    if (raw.length > 16000) return reply({ error: "Hajm katta" }, 413);
     const cmd = JSON.parse(raw);
-    function run(s) {
-      s = expire(s || initial());
-      if (cmd.op === "read") return s;
-      if (cmd.op === "reset") return initial();
-      if (cmd.rev !== s.audit.length)
-        throw Error("Holat o‘zgardi. Sahifani yangilang.");
-      return change(s, cmd);
+    if (!sql)
+      return cmd.op === "read"
+        ? reply({ ...initial(), ...flags() })
+        : reply({ error: "Xizmat hali ulanmagan" }, 503);
+    const token = req.cookies.get("iq_live")?.value;
+    if (cmd.op === "logout") {
+      if (token && staffReady())
+        await sql`delete from iq_sessions where token=${digest(token)}`;
+      const res = reply({ ok: true });
+      res.cookies.delete("iq_live");
+      return res;
     }
-    let state;
-    if (sql) {
-      await sql`CREATE TABLE IF NOT EXISTS iq_trial(id uuid primary key, data jsonb not null, updated timestamptz default now())`;
-      state = await sql.begin(async (tx) => {
-        await tx`INSERT INTO iq_trial(id,data) VALUES(${id},${tx.json(initial())}) ON CONFLICT DO NOTHING`;
-        const [r] =
-          await tx`SELECT data FROM iq_trial WHERE id=${id} FOR UPDATE`;
-        const next = run(r.data);
-        await tx`UPDATE iq_trial SET data=${tx.json(next)},updated=now() WHERE id=${id}`;
-        return next;
-      });
-    } else {
-      state = run(sessions.get(id));
-      if (sessions.size > 1000) sessions.delete(sessions.keys().next().value);
-      sessions.set(id, state);
+    if (["send", "verify"].includes(cmd.op)) {
+      const result = await authenticate(
+        sql,
+        cmd.op,
+        cmd.p,
+        req.headers.get("x-vercel-forwarded-for") || "local",
+      );
+      if (result.error) return reply(result, 403);
+      const res = reply({ sent: result.sent, role: result.role });
+      if (result.token)
+        res.cookies.set("iq_live", result.token, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "strict",
+          path: "/",
+          maxAge: 28800,
+        });
+      return res;
     }
-    const res = send(state);
-    res.cookies.set("iq_session", id, {
-      httpOnly: true,
-      sameSite: "strict",
-      secure: !!process.env.VERCEL,
-      maxAge: 86400,
-      path: "/",
+    return await sql.begin(async (tx) => {
+      let user;
+      if (token && staffReady()) {
+        const [row] =
+          await tx`select s.phone,s.version,f.profile from iq_sessions s left join iq_staff f on s.phone=f.phone where s.token=${digest(token)} and s.expires>now() and s.version is not distinct from f.version for update of s`;
+        if (row && (row.profile || intake()))
+          user = {
+            ...row.profile,
+            role: row.profile?.role || "oila",
+            phone: row.phone,
+            actor: digest(row.phone).slice(0, 18),
+          };
+      }
+      const write = cmd.op !== "read";
+      if (write && !user)
+        return reply({ error: "Kabinetga qayta kiring" }, 401);
+      if (write)
+        await tx`insert into iq_records values(1,${tx.json(initial())}) on conflict do nothing`;
+      const [record] = write
+        ? await tx`select data from iq_records where id=1 for update`
+        : await tx`select data from iq_records where id=1`;
+      let s = expire(record?.data || initial());
+      if (write) {
+        try {
+          if (
+            cmd.op === "apply" &&
+            cmd.p?.version !== process.env.IQ_CONSENT_VERSION
+          )
+            throw Error("Rozilik matni yangilandi");
+          if (["invite", "removeStaff"].includes(cmd.op))
+            await manage(tx, s, user, cmd);
+          else s = execute(s, user, cmd, intake());
+          if (cmd.op === "apply")
+            s.apps.at(-1).version = process.env.IQ_CONSENT_VERSION;
+        } catch (e) {
+          return reply(
+            {
+              error:
+                e instanceof TypeError || e instanceof RangeError
+                  ? "Maydonlarni tekshiring"
+                  : e.message,
+            },
+            409,
+          );
+        }
+        await tx`update iq_records set data=${tx.json(s)} where id=1`;
+      }
+      if (user)
+        await tx`insert into iq_events(actor,action,record) values(${user.actor},${cmd.op},${write ? (cmd.id ?? "settings") : null})`;
+      const staff =
+        user?.role === "admin"
+          ? await tx`select phone,profile from iq_staff order by phone`
+          : undefined;
+      return reply({ ...view(s, user), ...flags(), staff });
     });
-    return res;
-  } catch (e) {
-    return send(
-      { error: e.code ? "Saqlash xizmati vaqtincha ishlamayapti" : e.message },
-      409,
-    );
+  } catch {
+    return reply({ error: "Xizmat vaqtincha mavjud emas" }, 503);
   }
 }

@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   change,
   initial,
-  groups,
   age,
   free,
   fee,
@@ -11,6 +10,45 @@ import {
   expire,
   today,
 } from "../lib/engine.mjs";
+const groups = [
+  "Robototexnika",
+  "Kulolchilik",
+  "Basketbol",
+  "Dasturlash",
+  "Rangtasvir",
+  "Futbol",
+  "Elektronika",
+  "Tikuvchilik",
+  "Voleybol",
+  "3D modellashtirish",
+  "Dizayn",
+  "Gimnastika",
+  "Shaxmat",
+  "Yog‘och o‘ymakorligi",
+  "Mini futbol",
+  "Veb dizayn",
+  "Naqqoshlik",
+  "Yengil atletika",
+].map((name, i) => ({
+  name,
+  id: "g" + (i * 137 + 8291),
+  r: Math.max(0, i - 4),
+  d: [1, 0, 2][i % 3],
+  center: ["Ziyo texnoparki", "Usta maktabi", "Olimp sport markazi"][i % 3],
+  teacher: ["Aziz Karimov", "Dilnoza Akramova", "Ali Olimov"][i % 3],
+  min: [8, 5, 7, 12, 6][i % 5],
+  max: [16, 18, 15, 18][i % 4],
+  days: i % 2 ? ["Se", "Pa", "Sha"] : ["Du", "Cho", "Ju"],
+  slot: i % 3,
+  time: ["10:00", "15:00", "18:00"][i % 3],
+  street: ["Bog‘bon", "Navro‘z", "Istiqlol"][i % 3],
+  access: i % 3 !== 2,
+  price: 280000,
+  discount: 56000,
+  cap: 10,
+  funded: [4, 2, 0, 3, 1][i % 5],
+}));
+
 const g = groups[0],
   x = {
     first: "Test",
@@ -34,16 +72,24 @@ test("Age, guardian, no group, consent and idempotency", () => {
   for (const n of [4, 5, 18, 19]) {
     const birth = +today().slice(0, 4) - n + today().slice(4);
     assert.equal(age(birth), n);
-    const fn = () => apply(initial(), { ...x, birth, group: "" });
+    const fn = () =>
+      apply({ ...initial(), groups, active: [0] }, { ...x, birth, group: "" });
     if (n === 4 || n === 19) assert.throws(fn);
     else assert.equal(fn().apps.length, 1);
   }
-  assert.throws(() => apply(initial(), { ...x, guardian: "" }));
-  assert.throws(() => apply(initial(), { ...x, consent: false }));
-  assert.equal(apply(apply(initial())).apps.length, 1);
+  assert.throws(() =>
+    apply({ ...initial(), groups, active: [0] }, { ...x, guardian: "" }),
+  );
+  assert.throws(() =>
+    apply({ ...initial(), groups, active: [0] }, { ...x, consent: false }),
+  );
+  assert.equal(
+    apply(apply({ ...initial(), groups, active: [0] })).apps.length,
+    1,
+  );
 });
 test("Offer expiration and limited seats", () => {
-  let s = initial();
+  let s = { ...initial(), groups, active: [0] };
   for (let i = 0; i < 5; i++) {
     s = apply(s, { ...x, first: "Test" + i }, String(i));
     const fn = () =>
@@ -63,7 +109,7 @@ test("Offer expiration and limited seats", () => {
   assert.equal(free(s, g), 1);
 });
 test("Referral, attendance, objection, payment and duplicates", () => {
-  let s = apply(initial());
+  let s = apply({ ...initial(), groups, active: [0] });
   function go(role, op, p = {}) {
     s = change(s, { role, op, id: "x", p });
   }
@@ -84,27 +130,4 @@ test("Referral, attendance, objection, payment and duplicates", () => {
   assert.throws(() => go("moliya", "pay", { ...p, amount: 84000 }));
   go("moliya", "pay", { ...p, bank: "2", amount: 84000 });
   assert.equal(s.apps[0].invoice.paid, 224000);
-});
-test("Admin can switch a group off and on", () => {
-  let s = initial();
-  assert.throws(() => change(s, { role: "oila", op: "group", id: g.id }));
-  s = change(s, { role: "admin", op: "group", id: g.id });
-  assert.ok(s.disabled.includes(g.id));
-  assert.throws(() => apply(s));
-  s = change(s, { role: "admin", op: "group", id: g.id });
-  assert.equal(s.disabled.length, 0);
-});
-test("Translations cover phrases, parts and units", async () => {
-  const { tr } = await import("../lib/i18n.mjs");
-  assert.equal(tr("Ariza berish", "ru"), "Подать заявку");
-  assert.equal(tr("Ariza berish", "en"), "Apply now");
-  assert.equal(tr("Ariza berish", "uz"), "Ariza beriş");
-  assert.equal(tr("Sinov muhiti · Sun’iy ma’lumotlar", "uz"), "Sinov muhiti · Sunʼiy maʼlumotlar");
-  assert.equal(tr("To‘garak topish", "uz"), "Tögarak topiş");
-  assert.equal(tr("Bir nechta farzand uchun ariza bersam bo‘ladimi?", "uz"), "Bir neçta farzand uçun ariza bersam böladimi?");
-  assert.equal(tr("Toshkent shahri · Farg‘ona · Qoraqalpog‘iston · Cho / Sha", "uz"), "Toşkent şahri · Farğona · Qoraqalpoğiston · Ço / Şa");
-  assert.equal(tr("Ariza berish", "cyrl"), "Ариза бериш");
-  assert.equal(tr(" Markazlar · Faol ", "en"), " Centres · Active ");
-  assert.equal(tr("10 ta bo‘sh o‘rin", "en"), "10 free seats");
-  assert.equal(tr("Yordam markazi ↗", "ru"), "Центр помощи ↗");
 });

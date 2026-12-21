@@ -51,13 +51,11 @@ import {
 } from "lucide-react";
 import {
   regions,
-  towns,
   dirs,
   days,
   slots,
   roles,
   initial,
-  groups,
   enabled,
   free,
   need,
@@ -67,7 +65,6 @@ import {
   expire,
   age,
   code,
-  get,
   today,
   wait,
   offer,
@@ -77,6 +74,9 @@ import {
   closed,
 } from "../lib/engine.mjs";
 import { translate, langs } from "../lib/i18n.mjs";
+import { topics, descriptions } from "../lib/topics.mjs";
+import { CatalogEditor } from "./CatalogEditor";
+import Staff from "./Staff";
 import Splash from "./Splash";
 const nav = {
   loyiha: "Loyiha haqida",
@@ -122,7 +122,6 @@ const draft = () => ({
   note: "",
   group: "",
 });
-const standalone = () => location.protocol === "file:" || window.IQ_OFFLINE;
 const read = (key, def) => {
   try {
     return JSON.parse(sessionStorage.getItem("iq-" + key)) ?? def;
@@ -139,10 +138,19 @@ const pic = (i) => ({
   backgroundImage: "var(--photo)",
   backgroundPosition: ["0 0", "100% 0", "0 100%", "100% 100%"][i],
 });
-function Photo({ i, alt }) {
+function Photo({ i, alt, photo }) {
   return (
     <div className="photo" role="img" aria-label={alt}>
-      <i style={pic(i)} />
+      {photo ? (
+        <img
+          className="topic-img"
+          src={"/topics/" + photo + ".jpg"}
+          alt=""
+          loading="lazy"
+        />
+      ) : (
+        <i style={pic(i)} />
+      )}
     </div>
   );
 }
@@ -306,7 +314,9 @@ export default function Platform() {
     [step, Step] = useState(0),
     [role, Role] = useState("oila"),
     [phone, Phone] = useState(""),
-    [otp, Otp] = useState(""),
+    [otp, Otp] = useState(false),
+    [tel, Tel] = useState("+998"),
+    [staff, Staff] = useState(false),
     [pin, Pin] = useState(""),
     [target, T] = useState("oila"),
     [modal, M] = useState(""),
@@ -321,7 +331,23 @@ export default function Platform() {
     [region, H] = useState(0),
     [view, V] = useState(""),
     [online, O] = useState(true);
-  const lock = useRef(false),
+  const groups = s.groups,
+    get = (id) => groups.find((g) => g.id === id),
+    towns = regions.map(
+      (_, i) =>
+        [...new Set(groups.filter((g) => g.r === i).map((g) => g.town))].join(
+          ", ",
+        ) || regions[i],
+    );
+  const districts = [
+    ...new Set(
+      groups
+        .filter((g) => enabled(s, g) && (f.r === "" || g.r === +f.r))
+        .map((g) => g.town),
+    ),
+  ];
+  const authenticated = useRef(false),
+    lock = useRef(false),
     timer = useRef(),
     dialog = useRef();
   const [page, id] = route.split("/");
@@ -352,11 +378,7 @@ export default function Platform() {
       path = "kirish";
     }
     if (path === "kirish" && phone) path = role;
-    history[replace ? "replaceState" : "pushState"](
-      {},
-      "",
-      standalone() ? "#/" + path : "/" + path,
-    );
+    history[replace ? "replaceState" : "pushState"]({}, "", "/" + path);
     R(path);
     M("");
     E("");
@@ -382,46 +404,93 @@ export default function Platform() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => N(""), 3500);
   }
-  async function run(op, id, p = {}, as = role) {
-    if (lock.current) return;
+
+  async function request(cmd) {
+    const response = await fetch("/api", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-iq": "portal" },
+      body: JSON.stringify(cmd),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      if (response.status === 401) {
+        Phone("");
+        Role("oila");
+        S(initial());
+        R("kirish");
+        A(draft());
+        Step(0);
+      }
+      throw Error(data.error);
+    }
+    return data;
+  }
+  async function run(op, id, p = {}) {
+    if (lock.current) return false;
     lock.current = true;
     B(true);
     E("");
     try {
-      let next;
-      const cmd = { op, id, p, role: as, rev: s.audit.length };
-      if (standalone()) {
-        const old = read("state", s);
-        next =
-          op === "read"
-            ? expire(old)
-            : op === "reset"
-              ? initial()
-              : change(old, cmd);
-        save("state", next);
-      } else {
-        const res = await fetch("/api", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-iq": "trial" },
-          body: JSON.stringify(cmd),
-        });
-        next = await res.json();
-        if (!res.ok) throw Error(next.error || "Xatolik");
+      if (op === "logout") {
+        await request({ op });
+        window.location.replace("/");
+        return true;
       }
+      if (op === "send") {
+        await request({ op, p });
+        Otp(true);
+        Pin("");
+        flash("SMS yuborildi");
+        return true;
+      }
+      if (op === "verify") {
+        await request({ op, p });
+        Otp(false);
+        Pin("");
+      }
+      const next = await request(
+        op === "verify" ? { op: "read" } : { op, id, p, rev: s.rev },
+      );
+      authenticated.current = !!next.user;
       S(next);
       O(true);
-      if (op !== "read") {
+      Phone(next.user?.phone || "");
+      Role(next.user?.role || "oila");
+      if (
+        next.user &&
+        (op === "verify" ||
+          location.pathname === "/kirish" ||
+          location.pathname === "/admin" ||
+          location.pathname === "/ariza" ||
+          (Object.hasOwn(roles, location.pathname.slice(1)) &&
+            location.pathname !== "/" + next.user.role))
+      ) {
+        const want = op === "verify" ? target : location.pathname.slice(1);
+        go(
+          want === "ariza" &&
+            next.open &&
+            ["oila", "ish"].includes(next.user.role)
+            ? "ariza"
+            : want === "hamkorlik"
+              ? "hamkorlik"
+              : next.user.role,
+          true,
+          true,
+        );
+      } else if (!next.user && op === "read" && phone) {
+        A(draft());
+        Step(0);
+        M("");
+        R("kirish");
+      }
+      if (!["read", "verify"].includes(op)) {
         M("");
         flash("Saqlandi");
       }
       return true;
     } catch (e) {
       if (e instanceof TypeError) O(false);
-      E(
-        e instanceof TypeError
-          ? "Aloqa uzildi. Tanlovlar saqlandi."
-          : e.message,
-      );
+      E(e.message);
       return false;
     } finally {
       lock.current = false;
@@ -429,11 +498,10 @@ export default function Platform() {
     }
   }
   useEffect(() => {
-    const path = () =>
-      standalone() ? location.hash.slice(2) : location.pathname.slice(1);
+    const path = () => location.pathname.slice(1);
     const init = () => {
       let p = path();
-      if (!read("phone", "") && (p === "ariza" || roles[p.split("/")[0]])) {
+      if (!authenticated.current && (p === "ariza" || roles[p.split("/")[0]])) {
         T(p);
         p = "kirish";
       }
@@ -443,11 +511,8 @@ export default function Platform() {
     };
     init();
     F(read("filters", blank));
-    Phone(read("phone", ""));
-    Role(read("role", "oila"));
     L(read("lang", read("cy", false) ? "cyrl" : "uz"));
-    A(read("form", draft()));
-    Step(read("step", 0));
+    A(draft());
     run("read");
     window.addEventListener("popstate", init);
     const off = () => O(false),
@@ -462,12 +527,8 @@ export default function Platform() {
   }, []);
   useEffect(() => {
     save("filters", f);
-    save("form", a);
-    save("step", step);
     save("lang", lang);
-    save("phone", phone);
-    save("role", role);
-  }, [f, a, step, lang, phone, role]);
+  }, [f, lang]);
   useEffect(() => translate(lang), [lang]);
   useEffect(() => {
     if (!langOpen) return;
@@ -542,7 +603,7 @@ export default function Platform() {
     (g) =>
       enabled(s, g) &&
       (f.r === "" || g.r === +f.r) &&
-      (!f.town || towns[g.r] === f.town) &&
+      (!f.town || g.town === f.town) &&
       (f.d === "" || g.d === +f.d) &&
       (!f.day || g.days.includes(f.day)) &&
       (!f.slot || slots[g.slot] === f.slot) &&
@@ -553,11 +614,17 @@ export default function Platform() {
       (g.name + " " + g.center).toLowerCase().includes(f.query.toLowerCase()),
   );
   function apply(g) {
+    if (!s.open) {
+      go("togaraklar");
+      flash("Ariza qabuli hali ochilmagan");
+      return;
+    }
     const d = g?.d ?? (f.d === "" ? 1 : +f.d);
     A({
       ...draft(),
       d,
       r: g?.r ?? +f.r,
+      town: g?.town || f.town || "",
       club: g?.name || f.query,
       group: g?.id || "",
       days: g?.days || [],
@@ -567,6 +634,30 @@ export default function Platform() {
     go("ariza");
   }
   function quick() {
+    if (!groups.some((g) => enabled(s, g)))
+      return (
+        <div className="quick topic-search">
+          <Input
+            label="Qidiruv"
+            value={f.query}
+            set={setF("query")}
+            placeholder="Masalan, shaxmat"
+          />
+          <Options
+            icon={Layers}
+            name="Yo‘nalish"
+            list={indexed(dirs)}
+            v={f.d}
+            set={setF("d")}
+            empty="Barcha yo‘nalishlar"
+          />
+          <button className="blue" onClick={() => go("togaraklar")}>
+            <Search />
+            To‘garak topish
+          </button>
+        </div>
+      );
+
     return (
       <div className="quick">
         {area(f.r, filterArea)}
@@ -574,11 +665,9 @@ export default function Platform() {
           icon={School}
           name="Tuman / shahar"
           v={f.town}
-          list={f.r === "" ? towns : [towns[f.r]]}
+          list={districts}
           empty="Barcha tumanlar"
-          set={(x) =>
-            F({ ...f, town: x, r: x ? String(towns.indexOf(x)) : f.r })
-          }
+          set={(x) => F({ ...f, town: x, street: "" })}
         />
         <Options
           icon={Layers}
@@ -614,11 +703,16 @@ export default function Platform() {
               <em>to‘garak</em> toping
             </h1>
             <p>
-              Qiziqishiga mos mashg‘ulotni tanlang va to‘garak haqini qoplash
-              uchun ariza bering.
+              {s.open
+                ? "Qiziqishiga mos mashg‘ulotni tanlang va to‘garak haqini qoplash uchun ariza bering."
+                : "Kasb-hunar, fan va sport mashg‘ulotlari bilan tanishing. Farzandingizga mos yo‘nalishni birga tanlang."}
             </p>
-            <button className="blue" onClick={() => apply()}>
-              Ariza berish <ArrowUpRight />
+            <button
+              className="blue"
+              onClick={() => (s.open ? apply() : go("togaraklar"))}
+            >
+              {s.open ? "Ariza berish" : "To‘garaklarni ko‘rish"}{" "}
+              <ArrowUpRight />
             </button>
             <button className="text" onClick={() => go("loyiha")}>
               Qanday ishlaydi? <ArrowRight size={18} />
@@ -638,7 +732,7 @@ export default function Platform() {
           </div>
         </section>
         {quick()}
-        {stats()}
+        {groups.some((g) => enabled(s, g)) && stats()}
         <section className="block">
           <div className="head">
             <h2>Uch yo‘nalish</h2>
@@ -676,7 +770,7 @@ export default function Platform() {
         {features()}
         {steps()}
         {popular()}
-        {results()}
+        {groups.some((g) => enabled(s, g)) && results()}
         <section className="block banner">
           <h2>Hamkorlik</h2>
           <p>
@@ -751,13 +845,13 @@ export default function Platform() {
         className="group card"
         onClick={() => go("guruh/" + g.id)}
       >
-        <Photo i={g.d + 1} alt={g.name} />
+        <Photo photo={g.photo} alt={g.name} />
         <span className="tag">
           {free(s, g) ? free(s, g) + " ta bo‘sh o‘rin" : "Joy kutish"}
         </span>
         <h3>{g.name} ↗</h3>
         <p>
-          {towns[g.r]} · {g.min}–{g.max} yosh
+          {g.town} · {g.min}–{g.max} yosh
         </p>
         <b>
           {g.days.join(" / ")} · {g.time}
@@ -826,12 +920,58 @@ export default function Platform() {
       </section>
     );
   }
+  function topicCard(t) {
+    return (
+      <button
+        key={t.slug}
+        className="group card"
+        onClick={() => go("mavzu/" + t.slug)}
+      >
+        <Photo photo={t.slug} alt={t.name} />
+        <h3>{t.name} ↗</h3>
+        <p>{descriptions[topics.indexOf(t)]}</p>
+      </button>
+    );
+  }
+  function subject(t) {
+    if (!t) return link("togaraklar", "Katalogga qaytish");
+    const list = groups.filter((g) => enabled(s, g) && g.photo === t.slug);
+    return (
+      <>
+        <section className="subject box">
+          <img src={"/topics/" + t.slug + ".jpg"} alt={t.name} />
+          <div>
+            <span className="tag">{dirs[t.d]}</span>
+            <h2>{t.name}</h2>
+            <p>{descriptions[topics.indexOf(t)]}</p>
+            {link("togaraklar", "Barcha mashg‘ulotlar", "soft")}
+          </div>
+        </section>
+        <h3>{list.length ? "Guruhlar" : "Hozircha tasdiqlangan guruh yo‘q"}</h3>
+        <div className="grid">{list.map(groupCard)}</div>
+        {s.open && (
+          <button
+            className="blue"
+            onClick={() => {
+              F({ ...blank, query: t.name });
+              apply();
+              A((a) => ({ ...a, d: t.d, club: t.name }));
+            }}
+          >
+            To‘garak so‘rash
+          </button>
+        )}
+      </>
+    );
+  }
   function popular() {
     const list = groups.filter((g) => enabled(s, g)).slice(0, 6);
     return (
       <section className="block">
         <div className="head">
-          <h2>Mashhur to‘garaklar</h2>
+          <h2>
+            {list.length ? "Faol guruhlar" : "Mashg‘ulotlarni kashf eting"}
+          </h2>
           {link(
             "togaraklar",
             <>
@@ -840,14 +980,40 @@ export default function Platform() {
             "text",
           )}
         </div>
-        <div className="grid">{list.map(groupCard)}</div>
+        <div className="grid">
+          {list.length
+            ? list.map(groupCard)
+            : topics.slice(0, 6).map(topicCard)}
+        </div>
       </section>
     );
   }
   function catalog() {
+    const normalize = (x) =>
+      x
+        .toLowerCase()
+        .replace(/ş/g, "sh")
+        .replace(/ç/g, "ch")
+        .replace(/ö/g, "o")
+        .replace(/ğ/g, "g")
+        .replace(/[‘’ʼʻ']/g, "");
+
+    const choices = topics.filter(
+      (t) =>
+        (f.d === "" || t.d === +f.d) &&
+        normalize(t.name).includes(normalize(f.query)),
+    );
+    const has = groups.some((g) => enabled(s, g));
+
     return (
       <>
         <h2>To‘garaklar</h2>
+        {!has && (
+          <p>
+            Hozircha guruhlar e’lon qilinmagan. Quyida mashg‘ulot turlari bilan
+            tanishishingiz mumkin.
+          </p>
+        )}
         <div className="box filters">
           <Input
             label="Qidiruv"
@@ -855,21 +1021,35 @@ export default function Platform() {
             value={f.query}
             set={setF("query")}
           />
-          {area(f.r, filterArea)}
-          <Options
-            name="Tuman"
-            v={f.town}
-            list={f.r === "" ? towns : [towns[f.r]]}
-            empty="Barchasi"
-            set={setF("town")}
-          />
-          <Options
-            name="Mahalla"
-            v={f.street}
-            list={["Bog‘bon", "Navro‘z", "Istiqlol"]}
-            empty="Barchasi"
-            set={setF("street")}
-          />
+          {has && area(f.r, filterArea)}
+          {has && (
+            <Options
+              name="Tuman"
+              v={f.town}
+              list={districts}
+              empty="Barchasi"
+              set={setF("town")}
+            />
+          )}
+          {has && (
+            <Options
+              name="Mahalla"
+              v={f.street}
+              list={[
+                ...new Set(
+                  groups
+                    .filter(
+                      (g) =>
+                        (!f.town || g.town === f.town) &&
+                        (f.r === "" || g.r === +f.r),
+                    )
+                    .map((g) => g.street),
+                ),
+              ]}
+              empty="Barchasi"
+              set={setF("street")}
+            />
+          )}
           <Options
             name="Yo‘nalish"
             v={f.d}
@@ -877,57 +1057,75 @@ export default function Platform() {
             empty="Barchasi"
             set={setF("d")}
           />
-          <Input
-            label="Yosh"
-            type="number"
-            min="5"
-            max="18"
-            value={f.age}
-            set={setF("age")}
-          />
-          <Options
-            name="Hafta kuni"
-            list={days}
-            v={f.day}
-            empty="Barchasi"
-            set={setF("day")}
-          />
-          <Options
-            name="Vaqt"
-            list={slots}
-            v={f.slot}
-            empty="Barchasi"
-            set={setF("slot")}
-          />
-          {[
-            ["access", "Moslashtirilgan sharoit"],
-            ["free", "Faqat bo‘sh o‘rinlar"],
-          ].map(([k, t]) => (
-            <label key={k}>
-              <input
-                type="checkbox"
-                checked={f[k]}
-                onChange={() => setF(k)(!f[k])}
+          {has && (
+            <>
+              <Input
+                label="Yosh"
+                type="number"
+                min="5"
+                max="18"
+                value={f.age}
+                set={setF("age")}
               />
-              {t}
-            </label>
-          ))}
+              <Options
+                name="Hafta kuni"
+                list={days}
+                v={f.day}
+                empty="Barchasi"
+                set={setF("day")}
+              />
+              <Options
+                name="Vaqt"
+                list={slots}
+                v={f.slot}
+                empty="Barchasi"
+                set={setF("slot")}
+              />
+              {[
+                ["access", "Moslashtirilgan sharoit"],
+                ["free", "Faqat bo‘sh o‘rinlar"],
+              ].map(([k, t]) => (
+                <label key={k}>
+                  <input
+                    type="checkbox"
+                    checked={f[k]}
+                    onChange={() => setF(k)(!f[k])}
+                  />
+                  {t}
+                </label>
+              ))}
+            </>
+          )}
         </div>
         <div className="head">
-          <b>{filtered.length} ta guruh</b>
+          <b>
+            {has
+              ? filtered.length + " ta guruh"
+              : choices.length + " ta mashg‘ulot"}
+          </b>
           <button className="text" onClick={() => F(blank)}>
             <RefreshCw size={18} /> Filtrlarni tozalash
           </button>
         </div>
         <div className="grid">
-          {filtered.map(groupCard)}
+          {has ? filtered.map(groupCard) : choices.map(topicCard)}
         </div>
-        {!filtered.length && (
-          <p>Guruh topilmadi. To‘garak so‘rovini qoldirishingiz mumkin.</p>
+        {has && !filtered.length && <p>Guruh topilmadi.</p>}
+        {has && choices.length > 0 && (
+          <>
+            <h3>Mashg‘ulot turlari</h3>
+            <div className="grid">
+              {choices
+                .filter((t) => !filtered.some((g) => g.photo === t.slug))
+                .map(topicCard)}
+            </div>
+          </>
         )}
-        <button className="blue gap" onClick={() => apply()}>
-          To‘garak so‘rash <ArrowRight />
-        </button>
+        {s.open && (
+          <button className="blue gap" onClick={() => apply()}>
+            To‘garak so‘rash <ArrowRight />
+          </button>
+        )}
       </>
     );
   }
@@ -938,20 +1136,22 @@ export default function Platform() {
       </p>
     ) : (
       <div className="split">
-        <Photo i={g.d + 1} alt={g.name} />
+        <Photo photo={g.photo} alt={g.name} />
         <div>
           <span className="tag">{dirs[g.d]}</span>
           <h2>{g.name}</h2>
           <h3>{g.center}</h3>
           <p>
-            {regions[g.r]}, {towns[g.r]}, {g.street} mahallasi, 12-uy
+            {regions[g.r]}, {g.town}, {g.street} mahallasi, {g.address}
           </p>
           <a
             target="_blank"
             rel="noreferrer"
             href={
               "https://www.google.com/maps/search/?api=1&query=" +
-              encodeURIComponent(towns[g.r] + " " + g.street + " Uzbekistan")
+              encodeURIComponent(
+                g.town + " " + g.street + " " + g.address + " Uzbekistan",
+              )
             }
           >
             Xaritada ochish ↗
@@ -963,21 +1163,25 @@ export default function Platform() {
             <br />
             {g.days.join(", ")} · {g.time}
             <br />
-            Boshlanishi · {date(today())}
+            Boshlanishi · {date(g.start)}
             <br />
-            Jihozlar ·{" "}
-            {
-              ["Ish qurollari", "Robototexnika to‘plami", "Sport anjomlari"][
-                g.d
-              ]
-            }
+            Jihozlar · {g.equipment}
             <br />
             {g.access ? "Pandus mavjud" : "Kirish zinali"}
           </p>
           <b>Oila to‘lovi 0 so‘m · {free(s, g)} ta bo‘sh o‘rin</b>
           <div className="row">
-            <button className="blue" onClick={() => apply(g)}>
-              {free(s, g) ? "Joy so‘rash" : "Joy kutish"} <ArrowRight />
+            <button
+              className="blue"
+              disabled={!s.open}
+              onClick={() => apply(g)}
+            >
+              {!s.open
+                ? "Qabul yopiq"
+                : free(s, g)
+                  ? "Joy so‘rash"
+                  : "Joy kutish"}{" "}
+              <ArrowRight />
             </button>
             {link("togaraklar", "Katalogga qaytish")}
           </div>
@@ -988,74 +1192,101 @@ export default function Platform() {
   function login() {
     return (
       <form
-        className="box narrow"
+        className="box narrow signin"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!otp) {
-            Otp(String(100000 + Math.floor(Math.random() * 900000)));
-            return;
-          }
-          if (pin !== otp) return E("Kod noto‘g‘ri");
-          Phone("+998000000000");
-          const want = target.split("/")[0];
-          Role(roles[want] ? want : "oila");
-          Otp("");
-          Pin("");
-          go(
-            target === "ariza"
-              ? "ariza"
-              : target === "hamkorlik"
-                ? "hamkorlik"
-                : roles[want]
-                  ? want
-                  : "oila",
-            true,
-            true,
-          );
+          const pass = new FormData(e.currentTarget).get("pass");
+          run(otp ? "verify" : "send", "", { phone: tel, pin, pass });
         }}
       >
+        <span className="tag">
+          <Lock size={18} />
+          Himoyalangan kirish
+        </span>
         <h2>
           {otp
-            ? "Kodni kiriting"
+            ? "SMS kodini kiriting"
             : target === "admin"
-              ? "Admin panelga kirish"
-              : "Kirish"}
+              ? "Admin panel"
+              : "Kabinetga kirish"}
         </h2>
-        <p>Sinov muhiti. Haqiqiy raqam va shaxsiy ma’lumotlarni kiritmang.</p>
-        <Input label="Sinov telefoni" value="+998 00 000 00 00" readOnly />
-        {otp && (
+        {!s.ready ? (
           <>
             <p>
-              Sinov SMS kodi <b>{otp}</b>
+              Kirish xizmati hali ulanmagan. Hozircha shaxsiy ma’lumot qabul
+              qilinmaydi.
             </p>
-            <Input
-              label="6 xonali kod"
-              inputMode="numeric"
-              value={pin}
-              set={Pin}
-              required
-              maxLength={6}
-            />
+            {link("togaraklar", "Mashg‘ulotlarni ko‘rish", "blue")}
           </>
-        )}
-        <button className="blue">
-          {otp ? "Tasdiqlash" : "Kod olish"} <ArrowRight />
-        </button>
-        {otp && (
-          <button
-            type="button"
-            onClick={() => {
-              Otp("");
-              Pin("");
-            }}
-          >
-            Qayta olish
-          </button>
+        ) : (
+          <>
+            {!s.open && <p>Hozir faqat xodimlar uchun kirish ochiq.</p>}
+            <label>
+              Telefon
+              <input
+                type="tel"
+                pattern="[+]998[0-9]{9}"
+                autoComplete="tel"
+                required
+                value={tel}
+                readOnly={otp}
+                onChange={(e) => Tel(e.target.value.replace(/[^0-9+]/g, ""))}
+              />
+            </label>
+            {otp && (
+              <>
+                <label>
+                  SMS kodi
+                  <input
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    required
+                    autoComplete="one-time-code"
+                    value={pin}
+                    onChange={(e) => Pin(e.target.value)}
+                  />
+                </label>
+                {s.open && target !== "admin" && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={staff}
+                      onChange={(e) => Staff(e.target.checked)}
+                    />{" "}
+                    Xodim sifatida kirish
+                  </label>
+                )}
+                {(!s.open || staff || target === "admin") && (
+                  <label>
+                    Xodim paroli
+                    <input
+                      required
+                      name="pass"
+                      type="password"
+                      autoComplete="current-password"
+                    />
+                  </label>
+                )}
+                <button
+                  type="button"
+                  className="text"
+                  onClick={() => Otp(false)}
+                >
+                  Raqamni o‘zgartirish yoki qayta yuborish
+                </button>
+              </>
+            )}
+            <button className="blue" disabled={busy}>
+              {otp ? "Tasdiqlash" : "SMS kod olish"}
+            </button>
+          </>
         )}
       </form>
     );
   }
   function wizard() {
+    if (!s.open) return <p>Ariza qabuli yopiq.</p>;
     const labels = [
         "Murojaatchi",
         "Ishtirokchi",
@@ -1077,7 +1308,12 @@ export default function Platform() {
     );
     const opts = groups.filter(
       (g) =>
-        enabled(s, g) && g.r === a.r && g.d === a.d && n >= g.min && n <= g.max,
+        enabled(s, g) &&
+        g.r === a.r &&
+        g.town === a.town &&
+        g.d === a.d &&
+        n >= g.min &&
+        n <= g.max,
     );
     return (
       <form
@@ -1106,6 +1342,7 @@ export default function Platform() {
           if (
             await run("apply", a.id, {
               ...a,
+              version: s.version,
               phone: role === "ish" ? a.phone : phone,
             })
           ) {
@@ -1118,11 +1355,11 @@ export default function Platform() {
       >
         <div className="head">
           <b>Ariza · {step + 1} / 5</b>
-          <small>Qoralama shu oynada saqlanadi</small>
+          <small>Sahifani yangilasangiz qoralama o‘chadi</small>
         </div>
         <progress value={step + 1} max={5} />
         <h2>{labels[step]}</h2>
-        <p>Faqat sun’iy sinov ma’lumotlaridan foydalaning.</p>
+
         {step === 0 && (
           <>
             <Options
@@ -1151,22 +1388,11 @@ export default function Platform() {
             {input("middle", "Otasining ismi (ixtiyoriy)", "text", false)}
             {input("birth", "Tug‘ilgan sana", "date")}
             {a.birth && <b>{n} yosh</b>}
-            {area(a.r, (x) => A({ ...a, r: +x, street: "", group: "" }))}
-            <Options
-              name="Tuman"
-              list={[towns[a.r]]}
-              v={towns[a.r]}
-              set={() => {}}
-            />
-            <Options
-              name="Mahalla"
-              v={a.street}
-              list={["Bog‘bon", "Navro‘z", "Istiqlol"].map(
-                (x) => x + " · " + towns[a.r],
-              )}
-              empty="Tanlang"
-              set={setA("street")}
-            />
+            {area(a.r, (x) =>
+              A({ ...a, r: +x, town: "", street: "", group: "" }),
+            )}
+            {input("town", "Tuman / shahar")}
+            {input("street", "Mahalla")}
           </>
         )}
         {step === 2 && (
@@ -1251,7 +1477,7 @@ export default function Platform() {
                 checked={!!a.consent}
                 onChange={() => setA("consent")(!a.consent)}
               />
-              Ma’lumotlar sinov uchun qayta ishlanishiga roziman.
+              Rozilik matnini o‘qidim va ma’lumotlar qayta ishlanishiga roziman.
             </label>
           </>
         )}
@@ -1275,15 +1501,13 @@ export default function Platform() {
     );
   }
   const privacy = (
-    <p>
-      Bu yopiq sinov ssenariysi. Faqat sun’iy ism va sanalardan foydalaning.
-      Ma’lumotlar ariza, joy band qilish va hisobot jarayonini tekshirish uchun
-      shu sinov sessiyasida saqlanadi. So‘rovni yordam bo‘limidan yuborishingiz
-      yoki sinov ma’lumotlarini kabinetdan tozalashingiz mumkin. Rozilik tahriri
-      2.0.
+    <p translate="no">
+      {s.notice || "Ariza qabuli yopiq. Shaxsiy ma’lumot yubormang."}{" "}
+      {s.version}
     </p>
   );
   function partner(k, x) {
+    if (!s.open) return flash("Hamkorlik arizalari qabuli yopiq");
     if (!phone) {
       T("hamkorlik");
       go("kirish");
@@ -1326,7 +1550,7 @@ export default function Platform() {
             )
             .map((g) => (
               <article className="card" key={g.id}>
-                <span className="tag">{towns[g.r]}</span>
+                <span className="tag">{g.town}</span>
                 <h3>{g.name}</h3>
                 <p>
                   {Math.ceil(need(s, g) / fee(g))} o‘rin · har biri{" "}
@@ -1356,7 +1580,7 @@ export default function Platform() {
       <section className="block">
         <div className="head">
           <h2>Hududlar bo‘yicha</h2>
-          <span>{date(today())} · Sinov ma’lumotlari</span>
+          <span>{date(today())} · Tasdiqlangan guruhlar</span>
         </div>
         <div className="box split">
           <div className="map">
@@ -1443,11 +1667,12 @@ export default function Platform() {
           </h3>
         )}
         <p>
-          {x.club} · {towns[x.r]} · {g?.center || "Markaz tanlanmagan"}
+          {x.club} · {x.town || towns[x.r]} ·{" "}
+          {g?.center || "Markaz tanlanmagan"}
         </p>
         {g && (
           <p>
-            {g.street}, 12 · {g.days.join(" / ")} · {g.time}
+            {g.street}, {g.address} · {g.days.join(" / ")} · {g.time}
           </p>
         )}
         {own && (
@@ -1500,6 +1725,7 @@ export default function Platform() {
                       (z) =>
                         enabled(s, z) &&
                         z.r === x.r &&
+                        z.town === x.town &&
                         z.d === x.d &&
                         z.min <= age(x.birth) &&
                         z.max >= age(x.birth) &&
@@ -1578,37 +1804,11 @@ export default function Platform() {
     );
     return (
       <>
-        <div className="notice">
-          Sinov kabineti · Rollarni almashtirish faqat shu brauzerning sun’iy
-          ma’lumotlari bilan ishlaydi.
-        </div>
         <div className="head">
           <h2>{roles[role]} kabineti</h2>
-          <button
-            className="soft"
-            onClick={() => {
-              Phone("");
-              Role("oila");
-              T("oila");
-              go("");
-            }}
-          >
+          <button className="soft" onClick={() => run("logout")}>
             Chiqish <LogOut />
           </button>
-        </div>
-        <div className="row">
-          {Object.entries(roles).map(([k, v]) => (
-            <button
-              key={k}
-              className={k === role ? "blue" : "soft"}
-              onClick={() => {
-                Role(k);
-                go(k);
-              }}
-            >
-              {v}
-            </button>
-          ))}
         </div>
         {["oila", "ish"].includes(role) && (
           <div className="row">
@@ -1636,7 +1836,7 @@ export default function Platform() {
             )}
           </>
         )}
-        {["oila", "ish"].includes(role) &&
+        {["oila", "ish", "panel"].includes(role) &&
           s.tickets.map((x) => (
             <div className="card" key={x.id}>
               <b>
@@ -1645,7 +1845,7 @@ export default function Platform() {
               <p translate="no">{x.body}</p>
               {x.reply ? (
                 <p translate="no">{x.reply}</p>
-              ) : role === "ish" ? (
+              ) : ["ish", "panel"].includes(role) ? (
                 open("reply", "Javob yozish", x)
               ) : (
                 "Javob kutilmoqda"
@@ -1739,18 +1939,6 @@ export default function Platform() {
           </>
         )}
         {role === "admin" && admin()}
-        <button
-          className="text"
-          onClick={() => {
-            if (confirm("Sinov yozuvlari tozalansinmi?")) {
-              run("reset");
-              A(draft());
-              Step(0);
-            }
-          }}
-        >
-          Sinov yozuvlarini tozalash
-        </button>
       </>
     );
   }
@@ -1774,6 +1962,7 @@ export default function Platform() {
       ["hamkorlar", "Hamkorlar", HandHeart],
       ["murojaatlar", "Murojaatlar", MessageSquare],
       ["sozlamalar", "Sozlamalar", Settings],
+      ["xodimlar", "Xodimlar", Users],
       ["tarix", "Amallar tarixi", History],
     ];
     const count = (st) => s.apps.filter((x) => x.status === st).length;
@@ -1796,6 +1985,7 @@ export default function Platform() {
     );
     const audit = [...s.audit].reverse();
     const pane = {
+      xodimlar: <Staff s={s} run={run} busy={busy} />,
       umumiy: (
         <>
           <div className="kpis">
@@ -1898,44 +2088,49 @@ export default function Platform() {
         </>
       ),
       togaraklar: (
-        <div className="table">
-          <table>
-            <thead>
-              <tr>
-                <th>To‘garak</th>
-                <th>Markaz</th>
-                <th>Hudud</th>
-                <th>Yosh</th>
-                <th>Bo‘sh o‘rin</th>
-                <th>Holat</th>
-              </tr>
-            </thead>
-            <tbody>
-              {groups.map((g) => (
-                <tr key={g.id}>
-                  <td>
-                    <b>{g.name}</b>
-                  </td>
-                  <td>{g.center}</td>
-                  <td>{towns[g.r]}</td>
-                  <td>
-                    {g.min}–{g.max}
-                  </td>
-                  <td>{free(s, g)}</td>
-                  <td>
-                    {act(
-                      "group",
-                      s.disabled.includes(g.id) ? "Yopiq" : "Faol",
-                      g,
-                      {},
-                      s.disabled.includes(g.id) ? "soft" : "lime",
-                    )}
-                  </td>
+        <>
+          <CatalogEditor groups={groups} run={run} busy={busy} />
+          <div className="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>To‘garak</th>
+                  <th>Markaz</th>
+                  <th>Hudud</th>
+                  <th>Yosh</th>
+                  <th>Bo‘sh o‘rin</th>
+                  <th>Holat</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {groups.map((g) => (
+                  <tr key={g.id}>
+                    <td>
+                      <b>{g.name}</b>
+                      <br />
+                      <small translate="no">{g.id}</small>
+                    </td>
+                    <td>{g.center}</td>
+                    <td>{g.town}</td>
+                    <td>
+                      {g.min}–{g.max}
+                    </td>
+                    <td>{free(s, g)}</td>
+                    <td>
+                      {act(
+                        "group",
+                        s.disabled.includes(g.id) ? "Yopiq" : "Faol",
+                        g,
+                        {},
+                        s.disabled.includes(g.id) ? "soft" : "lime",
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       ),
       hududlar: (
         <div className="areas">
@@ -2100,14 +2295,14 @@ export default function Platform() {
       return (
         <>
           <h2>Yo‘llanma</h2>
-          <b>{view.ref} · Sinov nusxasi</b>
+          <b>{view.ref} · Yo‘llanma</b>
           <h3 translate="no">
             {view.first} {view.last}
           </h3>
           <p>
             {g.name} · {g.center}
             <br />
-            {towns[g.r]} · {g.street}, 12
+            {g.town} · {g.street}, {g.address}
             <br />
             {g.days.join(", ")} · {g.time}
             <br />
@@ -2143,6 +2338,7 @@ export default function Platform() {
           for (let el of e.currentTarget.elements)
             if (el.type === "number") data[el.name] = Number(el.value);
           if (modal === "pledge") data.group = view.id;
+          if (modal === "center") data.r = Number(data.r);
           if (modal === "approve") data.checked = true;
           run(
             modal,
@@ -2155,7 +2351,15 @@ export default function Platform() {
         }}
       >
         <h3>{title}</h3>
-        <p>Faqat sinov ma’lumotlari</p>
+        {modal === "center" && (
+          <select name="r">
+            {regions.map((r, i) => (
+              <option key={r} value={i}>
+                {r}
+              </option>
+            ))}
+          </select>
+        )}
         {fields.map((x) => {
           const [k, l, t] = x.split("|");
           return (
@@ -2237,6 +2441,8 @@ export default function Platform() {
         return home();
       case "togaraklar":
         return catalog();
+      case "mavzu":
+        return subject(topics.find((t) => t.slug === id));
       case "guruh":
         return detail(get(id));
       case "kirish":
@@ -2377,10 +2583,12 @@ export default function Platform() {
         {page && (
           <button
             className="text back"
-            onClick={() => go(page === "guruh" ? "togaraklar" : "")}
+            onClick={() =>
+              go(["guruh", "mavzu"].includes(page) ? "togaraklar" : "")
+            }
           >
             <ArrowLeft size={18} />
-            {page === "guruh" ? "Katalog" : "Bosh sahifa"}
+            {["guruh", "mavzu"].includes(page) ? "Katalog" : "Bosh sahifa"}
           </button>
         )}
         {body()}
@@ -2430,7 +2638,9 @@ export default function Platform() {
           </div>
         </div>
         <div className="wrap legal">
-          <small>Sinov muhiti · Sun’iy ma’lumotlar</small>
+          <small>
+            {s.open ? "Ariza qabuli ochiq" : "Ariza qabuli hali ochilmagan"}
+          </small>
           <small>
             © 2026 Iqtidorga imkoniyat · Sayt yaratuvchisi:{" "}
             <a

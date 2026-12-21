@@ -1,24 +1,18 @@
-# Iqtidorga imkoniyat · 0.1 sinov nashri
+# Iqtidorga imkoniyat
 
-TZ 2.0 (18.12.2026) asosidagi mustaqil Next.js loyihasi. Ishchi ma’lumot kiritmang. Suratlar generatsiya qilingan. Guruh, manzil va ustozlar namunaviy. Rasmiy logotip, hududlar va aloqa ma’lumotlari tasdiqlanmagan.
+Next.js, Node 24, PostgreSQL. `npm ci`, `npm test`, `npm run build`, `npm start`. Dasturlash uchun `npm run dev`. Har muhit uchun alohida baza va sirlar yarating. Haqiqiy telefon, parol va bolalar ma’lumotlarini GitHub, preview yoki chatga joylamang.
 
 ## Ishga tushirish
 
-Node 22 yoki 24. Papkada `npm ci`, `npm test`, `npm run dev`. http://localhost:3000 . Build uchun `npm run build` va `npm start`. Alohida Git ombori hamda alohida Vercel loyihasidan foydalaning. Production bazasini ulamang.
+1. Tasdiqlangan PostgreSQL serverida ajratilgan bazaga `psql "$IQ_DATABASE_URL" -v ON_ERROR_STOP=1 -f schema.sql` buyrug‘ini bajaring. TLS ulanishidan foydalaning. Eski iq_trial jadvali o‘qilmaydi. Jadvalni qayta yaratish kerak emas. Server faqat kerakli jadvallar bo‘yicha huquq oladi.
+2. Vercel Settings → Environment Variables ichida IQ_DATABASE_URL, IQ_SECRET (kamida 32 belgili tasodifiy sir), IQ_SMS_URL va IQ_SMS_TOKEN ni tegishli muhit uchun saqlang. SMS adapteri HTTPS POST, Bearer token va JSON shaklidagi phone (+998 bilan), message maydonlarini kutadi. 2xx provayder so‘rovni qabul qilganini bildirishi kerak. To‘g‘ridan to‘g‘ri mos kelmaydigan provayder uchun lib/auth.mjs dagi yuborish qismini moslang. SMS va xizmat xarajatlarini oldindan tekshiring.
+3. Ishonchli terminalda IQ_DATABASE_URL sozlangan holda birinchi adminni `node staff.mjs < /secure/admin.json` bilan kiriting. Fayl faqat operator uchun o‘qiladigan bo‘lsin, repodan tashqarida saqlang va keyin o‘chiring. JSON tarkibi phone (+998 va 9 raqam), role (admin), pass (14–200 belgi). Parolni buyruq satriga kiritmang. Bir raqamga bitta rol. Xuddi shu vosita orqali yangi parol o‘rnatish mumkin. phone va remove (true) yuborilsa huquq bekor bo‘ladi. Oxirgi adminni o‘chirmang.
+4. Qayta deploy qiling. /admin orqali SMS va parol bilan kiring. To‘garaklar → Guruh qo‘shish yoki tahrirlash. Mavzu rasm va yo‘nalishni belgilaydi. Yangi guruh uchun yopiq tugmasini bosib holatini faollashtiring. Hududlar bo‘limida tegishli viloyatni oching. Ochiq katalogni boshqa brauzerda tekshiring. Bog‘langan ariza yoki homiylik mavjud bo‘lsa guruhni tahrirlash cheklangan. Xodimlar bo‘limida vazifa va hudud yoki guruhlarni belgilang. Koordinator tumani yozilishi guruh va arizadagi yozuv bilan bir xil bo‘lishi kerak.
+5. Tasdiqlangan operator, vakillik, saqlash muddati, murojaat manzili va rozilik matnini IQ_NOTICE, tahrir raqamini IQ_CONSENT_VERSION da belgilang. Avval alohida bazada sun’iy yozuvlar va SMS sinov xizmati bilan sinang. Ishchi muhitda tekshiruvlar yakunlanib operator qabulni boshlaganda IQ_INTAKE=approved qiymatini qo‘yib qayta deploy qiling. Maydonlar yetishmasa qabul yopiq. Ochiq sahifalar bazasiz mavzularni ko‘rsatadi.
+6. Operator muddati o‘tgan iq_sessions, iq_otp va iq_limits yozuvlarini expires ustuni bo‘yicha tozalashni rejalashtiradi. Zaxira nusxa va tiklash, loglarni saqlash muddati va bazaga kirish nazoratini sozlaydi.
 
-Alohida PostgreSQL sinov bazasining ulanish satrini .env.local ichidagi IQ_DATABASE_URL ga yozish mumkin. Birinchi so‘rov iq_trial jadvalini yaratadi. Sozlanmasa holat server jarayoni xotirasida turadi, qayta ishga tushishda yo‘qoladi. Bir nechta server instansiyasi uchun alohida PostgreSQL zarur. Demo cookie 24 soat. Sinov jadvalini tozalash server operatori zimmasida.
+## Chegaralar
 
-HTML nusxa mustaqil ishlaydi. Undagi yozuvlar brauzer oynasining sessionStorage xotirasida. Boshqa oynaga sinxronlanmaydi. XHTML yoki HTML preview cheklovi bo‘lsa faylni yuklab olib Chrome’da oching.
+Ochiq rasmlar PHOTOS.md da berilgan. Ular haqiqiy xizmat markazlarini tasdiqlamaydi. Oldingi bosh rasm va yo‘nalishlar kollaji saqlangan. Katalogda har mavzu uchun bitta foto, bir xil mavzudagi guruhlar bir xil suratni ishlatadi.
 
-## Sinov yo‘li
-
-1. To‘garaklar → Robototexnika → Joy so‘rash. Sinov telefonini qoldiring va ekrandagi olti raqamni kiriting. Sun’iy vakil, 12 yoshli namunaviy bola va mahallani kiriting. Kunlarni o‘zgartirmang. Rozilikni belgilang.
-2. Oila kabinetida ariza raqamini ko‘ring. Shu oynada Koordinator roliga o‘ting va mos guruhdan joy taklif qiling. Oilaga qaytib qabul qiling. Yo‘llanmani brauzerning chop etish menyusi orqali PDFga saqlash mumkin.
-3. Murabbiy → bugungi davomat. Markaz rahbari → hisobvaraq. Oila → tasdiq yoki e’tiroz. Koordinator → qayta hisoblash. Moliya → to‘lov, avval 140000 so‘ng 84000, ikki xil bank raqami. Respublika ofisi → hudud, XLSX.
-4. Hamkorlik → taklif. Homiy → taklifni qaytarish yoki Moliya → shartnoma. Hududiy mas’ul markaz so‘rovini ko‘radi. Administrator hududlarni va muddatlarni o‘zgartiradi.
-
-## Qabul chegarasi
-
-Ushbu paketda rollar bitta sinov sessiyasi ichida almashtiriladi. Haqiqiy autentifikatsiya, serverda mustaqil rol va tuman izolyatsiyasi, xodimlar 2FA, SMS yetkazish va vakillik tekshiruvi yo‘q. Har bir sinov sessiyasi faqat o‘z sun’iy yozuvlari bilan ishlaydi. Huquqiy ruxsatgacha haqiqiy anketalarni qabul qilmang.
-
-Hududlar ro‘yxati namuna, litsenziyali GIS qatlamlari berilmagan. Hisob va davomat bir sinov davri uchun. Bank hujjati fayli, yopiq ombor, mustaqil tekshiruv, ko‘p oylik ajratma, markazni to‘liq ishga tushirish, dars ko‘chirish, ko‘nikma, eskalatsiya, taqvim, reyestr, batafsil eksport va real xabarnomalar hali to‘liq joriy etilmagan. Tuzilma sinov uchun JSON holat modelidan foydalanadi. Ishchi relyatsion sxema, OpenAPI, haqiqiy monitoring, zaxira/tiklash, xavfsizlik auditi va 7000/100 yuklama sinovlari bajarilmagan. Q01–Q20 to‘liq qabul qilingan deb hisoblanmaydi.
+Arizalar, katalog, hisoblar va amallar tarixi hozircha bitta tranzaksion JSONB yozuvida. Bu yirik yuklama uchun optimallashtirilmagan. Xodimlar va sessiyalar alohida jadvallarda. IQ_INTAKE yoqilishidan avval operator rozilikni, SMS yuboruvchisini, vakillik tekshiruvini, xavfsizlik va yuklama sinovlarini tasdiqlashi kerak. Haqiqiy provayder bilan end-to-end test, xizmat SMS navbati, bank hujjatlarini yopiq omborga yuklash, har oylik hisob, to‘liq audit, GIS, avtomatik zaxiralash, ayrim tarjimalar va TZ Q01–Q20 qabul sinovlari tugallanmagan. Moliya roli bankdagi to‘lovni qo‘lda qayd etadi. Platforma pul o‘tkazmaydi.
