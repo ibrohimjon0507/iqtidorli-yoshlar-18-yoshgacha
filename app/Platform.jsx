@@ -470,10 +470,27 @@ export default function Platform() {
   }, [f, a, step, lang, phone, role]);
   useEffect(() => translate(lang), [lang]);
   useEffect(() => {
+    if (!langOpen) return;
+    const close = (e) =>
+      (e.type === "keydown"
+        ? e.key === "Escape"
+        : !e.target.closest(".langs")) && LO(false);
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [langOpen]);
+  useEffect(() => {
     if (!busy && !ready) setTimeout(() => Ready(true), 350);
   }, [busy]);
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (
+      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !["", "loyiha"].includes(page)
+    )
+      return;
     const els = document.querySelectorAll(
       "main .block, main .card, main .direction, main .feature, main .stat, main .group, main .banner",
     );
@@ -493,7 +510,18 @@ export default function Platform() {
       el.style.setProperty("--d", (i % 4) * 70 + "ms");
       io.observe(el);
     });
-    return () => io.disconnect();
+    // Safety net: never leave content hidden if the observer misses it
+    const t = setTimeout(
+      () =>
+        document
+          .querySelectorAll(".reveal:not(.in)")
+          .forEach((el) => el.classList.add("in")),
+      2500,
+    );
+    return () => {
+      io.disconnect();
+      clearTimeout(t);
+    };
   });
   useEffect(() => {
     if (modal && !dialog.current.open) dialog.current.showModal();
@@ -1221,7 +1249,7 @@ export default function Platform() {
                 type="checkbox"
                 required
                 checked={!!a.consent}
-                onChange={() => setA("consent")}
+                onChange={() => setA("consent")(!a.consent)}
               />
               Ma’lumotlar sinov uchun qayta ishlanishiga roziman.
             </label>
@@ -1439,11 +1467,13 @@ export default function Platform() {
                 </div>
               </>
             )}
-            {x.ref && open("pdf", "Yo‘llanma · " + x.ref, x)}
-            {x.status === attend || x.status === accepted
-              ? act("move", "Ko‘chirishni so‘rash", x, {}, "text")
-              : null}
-            {x.status !== closed && open("cancel", "Arizani qaytarish", x)}
+            <div className="row">
+              {x.ref && open("pdf", "Yo‘llanma · " + x.ref, x)}
+              {x.status === attend || x.status === accepted
+                ? act("move", "Ko‘chirishni so‘rash", x, {}, "soft")
+                : null}
+              {x.status !== closed && open("cancel", "Arizani qaytarish", x)}
+            </div>
             <details>
               <summary>
                 Ariza tarixi <Plus />
@@ -2180,11 +2210,14 @@ export default function Platform() {
   }
   const logo = (
     <>
-      <span className="logo">
-        <i />
-        <i />
-        <i />
-      </span>
+      <img
+        className="logo"
+        src="/emblem.png"
+        alt=""
+        width="46"
+        height="46"
+        decoding="async"
+      />
       <span>
         Iqtidorga
         <br />
@@ -2349,7 +2382,14 @@ export default function Platform() {
       <footer>
         <div className="wrap foot">
           <div>
-            {link("", logo, "brand")}
+            <img
+              className="lockup"
+              src="/lockup.png"
+              alt="Yangi O‘zbekiston partiyasi"
+              width="150"
+              height="110"
+            />
+            <strong className="foot-name">Iqtidorga imkoniyat</strong>
             <p>
               5–18 yoshli ishtirokchilar uchun kasb-hunar, fan va sport
               to‘garaklari. Oila uchun to‘lov 0 so‘m.
