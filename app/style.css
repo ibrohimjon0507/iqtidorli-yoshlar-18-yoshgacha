@@ -92,10 +92,55 @@ summary {
 }
 .logo {
   display: block;
+  position: relative;
+  width: 46px;
+  height: 46px;
+  transition: rotate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform: rotate(-12deg);
+}
+.logo i {
+  background: var(--blue);
+  width: 13px;
+  height: 33px;
+  position: absolute;
+  bottom: 0;
+  left: 16px;
+  border-radius: 12px;
+}
+.logo i:first-child {
+  rotate: -42deg;
+  left: 4px;
+  height: 25px;
+  background: #ff915a;
+}
+.logo i:last-child {
+  left: 29px;
+  height: 30px;
+  rotate: 41deg;
+  background: #74cba9;
+}
+.logo:after {
+  content: "";
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background: var(--blue);
+  border-radius: 50%;
+  left: 17px;
+}
+.brand-divider {
+  height: 34px;
+  width: 1px;
+  background: #d1deec;
+  margin-inline: 4px;
+}
+.party-emblem {
   width: 46px;
   height: 46px;
   object-fit: contain;
-  transition: rotate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.brand, .tools {
+  flex-shrink: 0;
 }
 .brand:hover .logo {
   rotate: 30deg;
@@ -795,6 +840,14 @@ dialog::backdrop {
     font-size: 16px;
     gap: 4px;
   }
+  .party-emblem {
+    width: 34px;
+    height: 34px;
+  }
+  .brand-divider {
+    height: 26px;
+    margin-inline: 3px;
+  }
   .logo {
     scale: 0.78;
     margin-left: -5px;
@@ -1440,6 +1493,25 @@ footer {
   .bar-row {
     grid-template-columns: 110px minmax(0, 1fr) 30px;
   }
+}
+@media (max-width: 399px) {
+  .bar { gap: 4px; }
+  .brand { font-size: 14px; gap: 3px; }
+  .brand .logo { scale: .66; margin-inline: -8px -6px; }
+  .brand-divider { margin-inline: 2px; }
+  .party-emblem { width: 30px; height: 30px; }
+  .tools .blue { padding-inline: 9px; }
+  .tools .text, .mobile { width: 36px; }
+}
+@media (max-width: 359px) {
+  .bar { width: 96%; }
+  .tools { gap: 0; }
+  .tools .blue { font-size: 13px; padding-inline: 7px; }
+}
+@media (min-width: 1001px) and (max-width: 1199px) {
+  .bar nav { gap: 13px; }
+  .bar nav a { font-size: 14px; }
+  .tools .blue { padding-inline: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .reveal {

@@ -2210,19 +2210,25 @@ export default function Platform() {
   }
   const logo = (
     <>
-      <img
-        className="logo"
-        src="/emblem.png"
-        alt=""
-        width="46"
-        height="46"
-        decoding="async"
-      />
+      <span className="logo" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
       <span>
         Iqtidorga
         <br />
         imkoniyat
       </span>
+      <span className="brand-divider" aria-hidden="true" />
+      <img
+        className="party-emblem"
+        src="/emblem.png"
+        alt="Yangi O‘zbekiston partiyasi"
+        width="46"
+        height="46"
+        decoding="async"
+      />
     </>
   );
   const body = () => {
