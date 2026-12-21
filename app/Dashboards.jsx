@@ -476,7 +476,7 @@ export function Coach({ s, run, busy }) {
                 <select aria-label={a.first} name={a.id} defaultValue="">
                   <option value="">Belgilanmagan</option>
                   {marks.map((m) => (
-                    <option key={m}>{m}</option>
+                    <option key={m} value={m}>{m}</option>
                   ))}
                 </select>
               )}
@@ -655,7 +655,7 @@ export function Reports({ s, sponsor = false, xlsx }) {
           >
             <option value="">Barcha kurslar</option>
             {[...new Set(items.map(course))].map((t) => (
-              <option key={t}>{t}</option>
+              <option key={t} value={t}>{t}</option>
             ))}
           </select>
         )}
