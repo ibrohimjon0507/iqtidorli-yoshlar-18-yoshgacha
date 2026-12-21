@@ -316,7 +316,7 @@ export default function Platform() {
     [phone, Phone] = useState(""),
     [otp, Otp] = useState(false),
     [tel, Tel] = useState("+998"),
-    [staff, Staff] = useState(false),
+    [staff, setStaffLogin] = useState(false),
     [pin, Pin] = useState(""),
     [target, T] = useState("oila"),
     [modal, M] = useState(""),
@@ -1252,7 +1252,7 @@ export default function Platform() {
                     <input
                       type="checkbox"
                       checked={staff}
-                      onChange={(e) => Staff(e.target.checked)}
+                      onChange={(e) => setStaffLogin(e.target.checked)}
                     />{" "}
                     Xodim sifatida kirish
                   </label>
@@ -2137,7 +2137,7 @@ export default function Platform() {
           {regions.map((r, i) => (
             <div className="card" key={r}>
               <b>{r}</b>
-              <span>{towns[i]}</span>
+              {towns[i]!==r&&<span>{towns[i]}</span>}
               {act(
                 "area",
                 s.active.includes(i) ? "Faol" : "Yopiq",
