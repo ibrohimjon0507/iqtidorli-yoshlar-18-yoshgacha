@@ -76,6 +76,8 @@ import {
 import { translate, langs } from "../lib/i18n.mjs";
 import { topics, descriptions } from "../lib/topics.mjs";
 import { CatalogEditor } from "./CatalogEditor";
+import { Discoveries, DiscoveryEditor } from "./Discoveries";
+import { Family, Coach, Reports } from "./Dashboards";
 import Staff from "./Staff";
 import Splash from "./Splash";
 const nav = {
@@ -83,6 +85,7 @@ const nav = {
   togaraklar: "To‘garaklar",
   hamkorlik: "Hamkorlik",
   natijalar: "Natijalar",
+  kashfiyotlar: "Bizning kashfiyotlarimiz",
   yordam: "Yordam",
 };
 const icons = [Palette, Cpu, Trophy];
@@ -463,7 +466,7 @@ export default function Platform() {
           location.pathname === "/admin" ||
           location.pathname === "/ariza" ||
           (Object.hasOwn(roles, location.pathname.slice(1)) &&
-            location.pathname !== "/" + next.user.role))
+            (!phone || location.pathname !== "/" + next.user.role)))
       ) {
         const want = op === "verify" ? target : location.pathname.slice(1);
         go(
@@ -593,7 +596,9 @@ export default function Platform() {
       if (
         !document.hidden &&
         !modal &&
-        ["natijalar", "panel", "oila", "ish"].includes(page)
+        ["natijalar", "kashfiyotlar", "panel", "oila", "ish", "homiy"].includes(
+          page,
+        )
       )
         run("read");
     }, 60000);
@@ -1758,7 +1763,7 @@ export default function Platform() {
             {x.ref && open("pdf", "Yo‘llanma", x)}
           </>
         )}
-        {(own || coach) &&
+        {coach &&
           x.roll.map((l) => (
             <div key={l.date} className="line">
               {date(l.date)}
@@ -1813,11 +1818,17 @@ export default function Platform() {
     return (
       <>
         <div className="head">
-          <h2>{roles[role]} kabineti</h2>
+          <h2>{role === "oila" ? "Ota-ona" : roles[role]} kabineti</h2>
           <button className="soft" onClick={() => run("logout")}>
             Chiqish <LogOut />
           </button>
         </div>
+        {role === "oila" && <Family s={s} />}
+        {role === "ustoz" && <Coach s={s} run={run} busy={busy} />}
+        {(role === "homiy" || (role === "oila" && s.pledges.length > 0)) && (
+          <Reports s={s} sponsor />
+        )}
+        {role === "panel" && <Reports s={s} xlsx={xlsx} />}
         {["oila", "ish"].includes(role) && (
           <div className="row">
             <button className="blue" onClick={() => apply()}>
@@ -1828,7 +1839,7 @@ export default function Platform() {
             {role === "oila" && open("ticket", "Murojaat yuborish")}
           </div>
         )}
-        {["oila", "ish", "markaz", "ustoz", "moliya"].includes(role) && (
+        {["oila", "ish", "markaz", "moliya"].includes(role) && (
           <>
             <h3>
               {role === "moliya"
@@ -1964,6 +1975,7 @@ export default function Platform() {
   function admin() {
     const tabs = [
       ["umumiy", "Umumiy ko‘rinish", LayoutDashboard],
+      ["tahlil", "Tahlil va statistika", Layers],
       ["arizalar", "Arizalar", FileText],
       ["togaraklar", "To‘garaklar", GraduationCap],
       ["hududlar", "Hududlar", MapIcon],
@@ -1971,6 +1983,7 @@ export default function Platform() {
       ["murojaatlar", "Murojaatlar", MessageSquare],
       ["sozlamalar", "Sozlamalar", Settings],
       ["xodimlar", "Xodimlar", Users],
+      ["kashfiyotlar", "Bizning kashfiyotlarimiz", Trophy],
       ["tarix", "Amallar tarixi", History],
     ];
     const count = (st) => s.apps.filter((x) => x.status === st).length;
@@ -1993,6 +2006,15 @@ export default function Platform() {
     );
     const audit = [...s.audit].reverse();
     const pane = {
+      tahlil: <Reports s={s} xlsx={xlsx} />,
+      kashfiyotlar: (
+        <DiscoveryEditor
+          groups={groups}
+          items={s.discoveries}
+          run={run}
+          busy={busy}
+        />
+      ),
       xodimlar: <Staff s={s} run={run} busy={busy} />,
       umumiy: (
         <>
@@ -2368,6 +2390,21 @@ export default function Platform() {
             ))}
           </select>
         )}
+        {modal === "pay" && (
+          <label className="field">
+            Mablag‘ manbasi
+            <select name="pledge">
+              <option value="">Boshqa manba</option>
+              {s.pledges
+                .filter((x) => x.contract && x.group === view.group)
+                .map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name} · {x.contract}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
         {fields.map((x) => {
           const [k, l, t] = x.split("|");
           return (
@@ -2468,6 +2505,13 @@ export default function Platform() {
             {steps()}
             {faq()}
           </>
+        );
+      case "kashfiyotlar":
+        return (
+          <Discoveries
+            items={s.discoveries?.filter((x) => x.published)}
+            link={link}
+          />
         );
       case "natijalar":
         return results();
@@ -2622,6 +2666,7 @@ export default function Platform() {
             {link("loyiha", "Loyiha haqida")}
             {link("togaraklar", "To‘garaklar")}
             {link("natijalar", "Natijalar")}
+            {link("kashfiyotlar", "Bizning kashfiyotlarimiz")}
           </div>
           <div>
             <h4>Hamkorlar</h4>

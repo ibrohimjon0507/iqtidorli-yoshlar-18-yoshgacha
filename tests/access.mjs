@@ -128,3 +128,68 @@ test("A family cannot insert billing data, impersonate another phone or change a
   assert.equal(t.apps[0].invoice, undefined);
   assert.notEqual(t.apps[0].version, "client");
 });
+test("Discoveries require admin and attested permission, expose only published fields, can be withdrawn", () => {
+  const state = initial();
+  const data = {
+    op: "saveDiscovery",
+    rev: 0,
+    id: crypto.randomUUID(),
+    p: {
+      name: "Test",
+      topic: "chess",
+      title: "Result",
+      story: "Story",
+      date: "2025-02-01",
+      phone: "private",
+    },
+  };
+  assert.throws(() => execute(state, a, data, true));
+  execute(state, admin, data, false);
+  assert.equal(view(state).discoveries.length, 0);
+  assert.equal(view(state, admin).discoveries.length, 1);
+  data.p.published = true;
+  data.rev = 1;
+  assert.throws(() => execute(state, admin, data, false));
+  data.p.consent = true;
+  execute(state, admin, data, false);
+  assert.equal(view(state).discoveries[0].name, "Test");
+  assert.equal(view(state).discoveries[0].phone, undefined);
+  execute(state, admin, { op: "hideDiscovery", id: data.id, rev: 2 }, false);
+  assert.deepEqual(view(state).discoveries, []);
+});
+function cohort(){
+const s=initial()
+s.groups=[{...cmd.p,id},{...cmd.p,id:"other"}]
+s.active=[0]
+s.apps=Array.from({length:5},(_,i)=>({id:String(i),first:'Private',last:'Test',phone:i===0?a.phone:'other',child:'child'+i,r:0,group:id,status:accepted,start:'2025-01-01',history:[],roll:[]}))
+return s
+}
+const coach={role:'ustoz',groups:[id],actor:'coach'}
+const journal={op:'journal',id,rev:0,p:{date:"2025-01-15",entries:Array.from({length:5},(_,i)=>({id:String(i),mark:i===4?'Kelmadi':'Qatnashdi'}))}}
+test('Coach cannot mix groups or duplicate marks; parent sees only own attendance and notes',()=>{
+ const s=cohort();s.apps[4].group='other'
+ assert.throws(()=>execute(s,coach,journal,true))
+ assert.equal(s.apps[0].roll.length,0)
+ const t=execute(cohort(),coach,journal,true)
+ assert.throws(()=>execute(t,coach,{...journal,rev:5},true))
+ const next=execute(t,coach,{op:"progress",id:"0",p:{skill:"Test",goal:"Goal",result:"Result"},rev:5},true)
+ assert.equal(view(next,a).apps[0].roll[0].mark,'Qatnashdi')
+ assert.equal(view(next,a).apps[0].progress[0].goal,"Goal")
+ assert.equal(view(next,b).apps.length,0)
+ assert.equal(view(next,admin).reports[0].months[0].rate,'80%')
+})
+test('Sponsor sees contracted group aggregates only, never names, notes or cohorts below five',()=>{
+ const s=execute(cohort(),coach,journal,true),u={role:'homiy',phone:b.phone}
+ s.pledges=[{id:"p",group:id,owner:u.phone,amount:100,months:2}]
+ assert.equal(view(s,u).reports.length,0)
+ Object.assign(s.pledges[0],{contract:"X",since:"2025-01-01"})
+ s.payments=[{group:id,amount:40,pledge:'p'},{group:id,amount:60,pledge:'other'}]
+ const data=view(s,u)
+ assert.equal(data.reports.length,1)
+ assert.equal(data.reports[0].months[0].participants,5)
+ assert.equal(data.reports[0].paid,40)
+ assert.equal(data.apps.length,0)
+ assert.ok(!JSON.stringify(data).includes('Private'))
+ s.apps.pop()
+ assert.equal(view(s,u).reports[0].months.length,0)
+})
