@@ -6,3 +6,4 @@ CREATE TABLE IF NOT EXISTS iq_otp (phone text PRIMARY KEY, digest text NOT NULL,
 CREATE TABLE IF NOT EXISTS iq_limits (key text PRIMARY KEY, hits int NOT NULL, expires timestamptz NOT NULL);
 CREATE TABLE IF NOT EXISTS iq_events (actor text NOT NULL, action text NOT NULL, at timestamptz DEFAULT now(), record text);
 COMMIT;
+CREATE TABLE IF NOT EXISTS iq_links (id text PRIMARY KEY, phone_key text NOT NULL, chat_key text UNIQUE, expires timestamptz NOT NULL);

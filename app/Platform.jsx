@@ -437,10 +437,10 @@ export default function Platform() {
         return true;
       }
       if (op === "send") {
-        await request({ op, p });
-        Otp(true);
+        const challenge = await request({ op, p });
+        Otp(challenge.link);
         Pin("");
-        flash("SMS yuborildi");
+
         return true;
       }
       if (op === "verify") {
@@ -1205,7 +1205,7 @@ export default function Platform() {
         </span>
         <h2>
           {otp
-            ? "SMS kodini kiriting"
+            ? "Telegram orqali tasdiqlash"
             : target === "admin"
               ? "Admin panel"
               : "Kabinetga kirish"}
@@ -1235,8 +1235,16 @@ export default function Platform() {
             </label>
             {otp && (
               <>
+                <a className="blue" target="_blank" rel="noreferrer" href={otp}>
+                  <Send size={18} />
+                  Botni ochish
+                </a>
+                <p>
+                  Botda Start tugmasini bosing. O‘z raqamingizni tasdiqlang va
+                  kelgan olti xonali kodni shu yerga kiriting.
+                </p>
                 <label>
-                  SMS kodi
+                  Telegram kodi
                   <input
                     inputMode="numeric"
                     pattern="[0-9]{6}"
@@ -1278,7 +1286,7 @@ export default function Platform() {
               </>
             )}
             <button className="blue" disabled={busy}>
-              {otp ? "Tasdiqlash" : "SMS kod olish"}
+              {otp ? "Tasdiqlash" : "Telegram orqali kirish"}
             </button>
           </>
         )}
@@ -2137,7 +2145,7 @@ export default function Platform() {
           {regions.map((r, i) => (
             <div className="card" key={r}>
               <b>{r}</b>
-              {towns[i]!==r&&<span>{towns[i]}</span>}
+              {towns[i] !== r && <span>{towns[i]}</span>}
               {act(
                 "area",
                 s.active.includes(i) ? "Faol" : "Yopiq",

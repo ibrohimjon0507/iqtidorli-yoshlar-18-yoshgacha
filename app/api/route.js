@@ -53,7 +53,11 @@ export async function POST(req) {
         req.headers.get("x-vercel-forwarded-for") || "local",
       );
       if (result.error) return reply(result, 403);
-      const res = reply({ sent: result.sent, role: result.role });
+      const res = reply({
+        sent: result.sent,
+        link: result.link,
+        role: result.role,
+      });
       if (result.token)
         res.cookies.set("iq_live", result.token, {
           httpOnly: true,
