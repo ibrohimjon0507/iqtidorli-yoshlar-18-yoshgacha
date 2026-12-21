@@ -406,7 +406,7 @@ h1 em:after {
   min-height: 27px;
   background: white;
 }
-.quick .sel svg {
+.quick .sel > svg {
   right: 3px;
 }
 .quick .blue {
@@ -419,7 +419,7 @@ h1 em:after {
   appearance: none;
   padding-right: 34px;
 }
-.sel svg {
+.sel > svg {
   position: absolute;
   top: 50%;
   right: 10px;
@@ -1520,4 +1520,105 @@ footer {
 }
 :root {
   --photo: url("/activities.png");
+}
+
+/* ---------- Custom select ---------- */
+.sel.pick > button {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 38px 10px 12px;
+  border: 1px solid #ccd9ea;
+  border-radius: 13px;
+  background: #fff;
+  text-align: left;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.sel.pick > button:hover {
+  border-color: var(--blue);
+  color: var(--navy);
+}
+.sel.pick.open > button {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 4px #185abd1f;
+}
+.sel.pick > svg {
+  transition: rotate 0.25s;
+}
+.sel.pick.open > svg {
+  rotate: 180deg;
+  color: var(--blue);
+}
+.quick .sel.pick > button {
+  border-color: transparent;
+  padding-left: 0;
+  min-height: 38px;
+}
+.quick .sel.pick.open > button {
+  box-shadow: none;
+}
+.options {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(340px, 86vw);
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #dae4f0;
+  border-radius: 18px;
+  box-shadow: 0 22px 48px #112f5426;
+  animation: drop 0.2s ease-out both;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c4d5ee transparent;
+}
+.options li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.options li.hi {
+  background: var(--ice);
+}
+.options li[aria-selected="true"] {
+  color: var(--blue);
+  font-weight: 800;
+}
+.options li[aria-selected="true"] svg {
+  color: var(--blue);
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.legal a {
+  color: #dcf57d;
+  font-weight: 700;
+}
+.legal a:hover {
+  color: #fff;
+}
+a.contact:hover {
+  color: #dcf57d;
 }

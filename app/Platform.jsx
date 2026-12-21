@@ -147,24 +147,98 @@ function Photo({ i, alt }) {
   );
 }
 function Options({ name, list, v, set, empty, icon: Icon }) {
+  const items = [
+    ...(empty ? [["", empty]] : []),
+    ...list.map((x) => (Array.isArray(x) ? [String(x[0]), x[1]] : [x, x])),
+  ];
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(0);
+  const box = useRef(),
+    btn = useRef(),
+    listEl = useRef();
+  const uid = React.useId();
+  const cur = items.find((x) => x[0] === String(v ?? "")) || items[0];
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => !box.current?.contains(e.target) && setOpen(false);
+    document.addEventListener("pointerdown", close);
+    listEl.current
+      ?.querySelector("[aria-selected=true]")
+      ?.scrollIntoView({ block: "nearest" });
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  useEffect(() => {
+    listEl.current?.children[hi]?.scrollIntoView({ block: "nearest" });
+  }, [hi]);
+  const pick = (x) => {
+    set(x[0]);
+    setOpen(false);
+    btn.current?.focus();
+  };
+  const show = () => {
+    setHi(Math.max(0, items.indexOf(cur)));
+    setOpen(true);
+  };
+  const key = (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) return show();
+      const d = e.key === "ArrowDown" ? 1 : -1;
+      setHi((h) => (h + d + items.length) % items.length);
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      open ? pick(items[hi]) : show();
+    } else if (e.key === "Escape" || e.key === "Tab") setOpen(false);
+    else if (e.key === "Home" && open) setHi(0);
+    else if (e.key === "End" && open) setHi(items.length - 1);
+  };
   return (
-    <label className="field">
-      <span>
+    <div className="field" ref={box}>
+      <span id={uid + "l"}>
         {Icon && <Icon size={18} />}
         {name}
       </span>
-      <div className="sel">
-        <select value={v} onChange={(e) => set(e.target.value)}>
-          {empty && <option value="">{empty}</option>}
-          {list.map((x, i) => (
-            <option key={i} value={Array.isArray(x) ? x[0] : x}>
-              {Array.isArray(x) ? x[1] : x}
-            </option>
-          ))}
-        </select>
+      <div className={"sel pick" + (open ? " open" : "")}>
+        <button
+          type="button"
+          ref={btn}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-labelledby={uid + "l " + uid + "v"}
+          aria-activedescendant={open ? uid + "o" + hi : undefined}
+          aria-controls={uid + "list"}
+          onClick={() => (open ? setOpen(false) : show())}
+          onKeyDown={key}
+        >
+          <span id={uid + "v"}>{cur?.[1]}</span>
+        </button>
         <ChevronDown size={17} />
+        {open && (
+          <ul
+            className="options"
+            role="listbox"
+            id={uid + "list"}
+            aria-labelledby={uid + "l"}
+            ref={listEl}
+          >
+            {items.map((x, i) => (
+              <li
+                key={x[0] + i}
+                id={uid + "o" + i}
+                role="option"
+                aria-selected={x === cur}
+                className={i === hi ? "hi" : ""}
+                onPointerEnter={() => setHi(i)}
+                onClick={() => pick(x)}
+              >
+                {x[1]}
+                {x === cur && <Check size={16} />}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-    </label>
+    </div>
   );
 }
 function Input({ label, value, set, ...rest }) {
@@ -2297,17 +2371,31 @@ export default function Platform() {
             <h4>Yordam</h4>
             {link("yordam", "Ko‘p beriladigan savollar")}
             {link("maxfiylik", "Maxfiylik")}
-            <span className="contact">
-              <PhoneIcon size={17} /> [TELEFON RAQAM]
-            </span>
-            <span className="contact">
-              <Mail size={17} /> [EMAIL]
-            </span>
+            <a className="contact" href="tel:+998900012007" translate="no">
+              <PhoneIcon size={17} /> +998 90 001 2007
+            </a>
+            <a
+              className="contact"
+              href="mailto:rafiqovi7@gmail.com"
+              translate="no"
+            >
+              <Mail size={17} /> rafiqovi7@gmail.com
+            </a>
           </div>
         </div>
         <div className="wrap legal">
           <small>Sinov muhiti · Sun’iy ma’lumotlar</small>
-          <small>© 2026 Iqtidorga imkoniyat</small>
+          <small>
+            © 2026 Iqtidorga imkoniyat · Sayt yaratuvchisi:{" "}
+            <a
+              href="https://ibrohimjonrafiqov.uz"
+              target="_blank"
+              rel="noopener"
+              translate="no"
+            >
+              ibrohimjonrafiqov.uz
+            </a>
+          </small>
         </div>
       </footer>
       {(msg || err) && !modal && (

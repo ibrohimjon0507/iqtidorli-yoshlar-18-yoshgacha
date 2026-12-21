@@ -98,7 +98,11 @@ test("Translations cover phrases, parts and units", async () => {
   const { tr } = await import("../lib/i18n.mjs");
   assert.equal(tr("Ariza berish", "ru"), "Подать заявку");
   assert.equal(tr("Ariza berish", "en"), "Apply now");
-  assert.equal(tr("Ariza berish", "uz"), "Ariza berish");
+  assert.equal(tr("Ariza berish", "uz"), "Ariza beriş");
+  assert.equal(tr("Sinov muhiti · Sun’iy ma’lumotlar", "uz"), "Sinov muhiti · Sunʼiy maʼlumotlar");
+  assert.equal(tr("To‘garak topish", "uz"), "Tögarak topiş");
+  assert.equal(tr("Bir nechta farzand uchun ariza bersam bo‘ladimi?", "uz"), "Bir neçta farzand uçun ariza bersam böladimi?");
+  assert.equal(tr("Toshkent shahri · Farg‘ona · Qoraqalpog‘iston · Cho / Sha", "uz"), "Toşkent şahri · Farğona · Qoraqalpoğiston · Ço / Şa");
   assert.equal(tr("Ariza berish", "cyrl"), "Ариза бериш");
   assert.equal(tr(" Markazlar · Faol ", "en"), " Centres · Active ");
   assert.equal(tr("10 ta bo‘sh o‘rin", "en"), "10 free seats");
