@@ -1,6 +1,9 @@
 "use client";
 import { useState } from "react";
 import {
+  MessagesSquare,
+  Trophy,
+  Send,
   CalendarDays,
   ChartNoAxesCombined,
   Users,
@@ -8,8 +11,186 @@ import {
   Download,
   Check,
 } from "lucide-react";
-import { today, days, regions, money, active } from "../lib/engine.mjs";
+import {
+  age,
+  enabled,
+  today,
+  days,
+  regions,
+  money,
+  active,
+} from "../lib/engine.mjs";
+import { topics } from "../lib/topics.mjs";
 import { counts, marks } from "../lib/reports.mjs";
+
+function Conversation({ s, a, run, busy }) {
+  const [limit, L] = useState(5);
+  const items = (s.messages || []).filter(
+    (m) => m.id === a.id && m.group === a.group,
+  );
+  const parent = s.user.role === "oila";
+  return (
+    <section className="box talk">
+      <div className="head">
+        <h3>
+          <MessagesSquare />{" "}
+          {parent ? "Murabbiy bilan aloqa" : "Oila bilan aloqa"}
+        </h3>
+        <button
+          className="soft"
+          type="button"
+          disabled={busy}
+          onClick={() => run("read")}
+        >
+          Yangilash
+        </button>
+      </div>
+      <small>
+        Yozishmalarni oila va guruhga biriktirilgan murabbiylar ko‘radi.
+      </small>
+      {items.length > limit && (
+        <button className="soft" onClick={() => L(limit + 15)}>
+          Oldingi xabarlar
+        </button>
+      )}
+      <div aria-live="polite">
+        {items.slice(-limit).map((m, i) => (
+          <div
+            key={i}
+            className={s.user.role === m.role ? "bubble mine" : "bubble"}
+          >
+            <small>
+              {m.role === "oila" ? "Oila" : "Murabbiy"} ·{" "}
+              {new Date(m.at).toLocaleString("ru-RU", {
+                timeZone: "Asia/Tashkent",
+                dateStyle: "short",
+                timeStyle: "short",
+              })}
+            </small>
+            <div translate="no">{m.body}</div>
+          </div>
+        ))}
+      </div>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = e.currentTarget;
+          const body = f.elements.body.value.trim();
+          if (body && (await run("message", a.id, { body, group: a.group })))
+            f.reset();
+        }}
+      >
+        <textarea
+          name="body"
+          aria-label="Xabar"
+          required
+          maxLength={800}
+          rows={2}
+          disabled={busy}
+          placeholder={
+            parent ? "Murabbiyga savol yozing…" : "Oilaga xabar yozing…"
+          }
+        />
+        <button disabled={busy} className="blue">
+          <Send size={17} /> Yuborish
+        </button>
+      </form>
+    </section>
+  );
+}
+function Banner({ g, title, sub, eyebrow }) {
+  return (
+    <div className="iq-banner">
+      <div>
+        <small>{eyebrow}</small>
+        <h3 translate="no">{title}</h3>
+        <span>{sub}</span>
+      </div>
+      {g?.photo ? (
+        <img alt="" src={"/topics/" + g.photo + ".jpg"} />
+      ) : (
+        <Trophy size={68} />
+      )}
+    </div>
+  );
+}
+function Courses({ s, a }) {
+  const years = a?.birth ? age(a.birth) : null;
+  const options = s.groups
+    .filter(
+      (g) =>
+        enabled(s, g) &&
+        g.id !== a?.group &&
+        g.remaining > 0 &&
+        (!a ||
+          (a.r === g.r &&
+            a.town === g.town &&
+            years >= g.min &&
+            years <= g.max)),
+    )
+    .sort((x, y) => Number(y.d === a?.d) - Number(x.d === a?.d));
+  return (
+    <section>
+      <div className="head">
+        <h3>{a ? "Farzandingizga mos kurslar" : "Bo‘sh joyli kurslar"}</h3>
+        <a className="soft" href="/togaraklar">
+          Barcha kurslar ↗
+        </a>
+      </div>
+      {a && (
+        <p>
+          {a.town} · {years} yosh · Bo‘sh joyli guruhlar
+        </p>
+      )}
+      <div className="iq-courses">
+        {options.slice(0, 6).map((g) => (
+          <a key={g.id} href={"/guruh/" + g.id} className="iq-course">
+            {g.photo && <img alt="" src={"/topics/" + g.photo + ".jpg"} />}
+            <div>
+              <small>
+                {g.remaining} ta joy · {g.min}–{g.max} yosh
+              </small>
+              <h3>{g.name} ↗</h3>
+              <span>
+                {g.center} · {g.town}
+              </span>
+              <b>
+                {g.days.join(" / ")} · {g.time}
+              </b>
+            </div>
+          </a>
+        ))}
+      </div>
+      {!options.length && (
+        <p>
+          Hozircha mos bo‘sh joy yo‘q. Katalogda kutish ro‘yxatiga yozilishingiz
+          mumkin.
+        </p>
+      )}
+    </section>
+  );
+}
+function Trend({ x, month }) {
+  const data = x.months
+    .filter((v) => v.month <= month && v.total)
+    .slice(0, 6)
+    .reverse();
+  if (!data.length) return null;
+  return (
+    <div className="iq-trend">
+      <b>Davomat dinamikasi</b>
+      {data.map((v) => (
+        <div key={v.month}>
+          <small>
+            {v.month.slice(5)}.{v.month.slice(0, 4)}
+          </small>
+          <progress max="100" value={parseInt(v.rate)} />
+          <b>{v.rate}</b>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function Summary({ values }) {
   return (
@@ -65,15 +246,18 @@ function Month({ month, set }) {
     </label>
   );
 }
-export function Family({ s }) {
+export function Family({ s, run, busy }) {
   const [id, setId] = useState(""),
     [month, setMonth] = useState(monthNow);
   const a = s.apps.find((x) => x.id === id) || s.apps[0];
   if (!a)
     return (
-      <div className="box">
-        Farzandingizga yo‘llanma berilgach, davomat shu yerda ko‘rinadi.
-      </div>
+      <>
+        <Courses s={s} />
+        <div className="box">
+          Farzandingizga yo‘llanma berilgach, davomat shu yerda ko‘rinadi.
+        </div>
+      </>
     );
   const g = s.groups.find((x) => x.id === a.group);
   const roll = [...(a.previous || []), a]
@@ -104,6 +288,29 @@ export function Family({ s }) {
           </button>
         ))}
       </div>
+      {g && (
+        <Banner
+          g={g}
+          eyebrow={a.status}
+          title={g.name}
+          sub={g.teacher + " · " + g.days.join(" / ") + " · " + g.time}
+        />
+      )}
+      {a.progress?.some((n) => n.place) && (
+        <div className="iq-medals">
+          {a.progress
+            .filter((n) => n.place)
+            .slice()
+            .reverse()
+            .map((n, i) => (
+              <div key={i}>
+                <Trophy />
+                <strong>{n.place}-o‘rin</strong>
+                <span translate="no">{n.contest}</span>
+              </div>
+            ))}
+        </div>
+      )}
       <Summary
         values={[
           ["Qatnashdi", stats.present],
@@ -173,6 +380,8 @@ export function Family({ s }) {
         </div>
       </div>
       <Progress a={a} />
+      {g && active(a) && <Conversation key={a.id} {...{ s, a, busy, run }} />}
+      <Courses s={s} a={a} />
     </section>
   );
 }
@@ -227,6 +436,12 @@ export function Coach({ s, run, busy }) {
           ["Kelmagan", stats.absent + stats.excused],
           ["Qayd etildi", rows.length],
         ]}
+      />
+      <Banner
+        g={g}
+        title={g.name}
+        eyebrow="Murabbiy · Guruh jurnali"
+        sub={g.center + " · " + g.time}
       />
       <form
         key={g.id + date + s.rev}
@@ -296,6 +511,7 @@ export function Coach({ s, run, busy }) {
               ))}
             </select>
           </div>
+          <Conversation key={child.id} s={s} a={child} busy={busy} run={run} />
           <form
             className="signin"
             key={child.id}
@@ -324,6 +540,14 @@ export function Coach({ s, run, busy }) {
               Erishilgan natija (ixtiyoriy)
               <input name="result" maxLength={400} />
             </label>
+            <label>
+              Musobaqa nomi (ixtiyoriy)
+              <input name="contest" maxLength={120} />
+            </label>
+            <label>
+              Musobaqada egallagan o‘rni
+              <input type="number" min="1" max="9999" name="place" />
+            </label>
             <button disabled={busy} className="blue">
               Oilaga qayd qo‘shish
             </button>
@@ -337,6 +561,7 @@ export function Coach({ s, run, busy }) {
 
 export function Reports({ s, sponsor = false, xlsx }) {
   const [month, M] = useState(monthNow),
+    [topic, T] = useState(""),
     [region, R] = useState(""),
     [group, G] = useState("");
   const items = (s.reports || [])
@@ -346,7 +571,10 @@ export function Reports({ s, sponsor = false, xlsx }) {
       m: r.months.find((m) => m.month === month),
     }))
     .filter((r) => r.g && (region === "" || r.g.r === +region));
-  const list = items.filter((r) => !group || r.id === group);
+  const course = (r) =>
+    topics.find((t) => t.slug === r.g.photo)?.name || r.g.name;
+  const available = items.filter((r) => !topic || course(r) === topic);
+  const list = available.filter((r) => !group || r.id === group);
   const sum = (k) => list.reduce((v, x) => v + (x[k] || 0), 0),
     monthly = (k) => list.reduce((v, x) => v + (x.m?.[k] || 0), 0);
   const rate = monthly("total")
@@ -416,19 +644,51 @@ export function Reports({ s, sponsor = false, xlsx }) {
             ))}
           </select>
         )}
+        {sponsor && (
+          <select
+            aria-label="Kurs"
+            value={topic}
+            onChange={(e) => {
+              T(e.target.value);
+              G("");
+            }}
+          >
+            <option value="">Barcha kurslar</option>
+            {[...new Set(items.map(course))].map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        )}
         <select
           value={group}
           aria-label="Guruh"
           onChange={(e) => G(e.target.value)}
         >
           <option value="">Barcha guruhlar</option>
-          {items.map((x) => (
+          {available.map((x) => (
             <option key={x.id} value={x.id}>
               {x.g.name} · {x.g.center} · {x.g.time}
             </option>
           ))}
         </select>
       </div>
+      {list.length > 0 && (
+        <Banner
+          g={list.length === 1 || topic ? list[0].g : null}
+          eyebrow={sponsor ? "Homiylik natijalari" : "Tashkilot hisoboti"}
+          title={group ? list[0].g.name : topic || "Barcha guruhlar"}
+          sub={
+            month +
+            (list.some((x) => x.m)
+              ? " · " +
+                monthly("lessons") +
+                " dars kuni (guruhlar bo‘yicha) · " +
+                monthly("present") +
+                " ta qatnashuv"
+              : " · Oylik ma’lumot yetarli emas")
+          }
+        />
+      )}
       <Summary
         values={[
           ["Guruhlar", list.length],
@@ -485,6 +745,7 @@ export function Reports({ s, sponsor = false, xlsx }) {
                 <div className="line">
                   To‘landi <b>{money(x.paid)}</b>
                 </div>
+                <Trend x={x} month={month} />
                 {x.achievements.map((v, i) => (
                   <p className="lesson-note" key={i} translate="no">
                     {v.date} · {v.title}

@@ -1197,7 +1197,7 @@ export default function Platform() {
   function login() {
     return (
       <form
-        className="box narrow signin"
+        className="box narrow signin iq-login"
         onSubmit={(e) => {
           e.preventDefault();
           const pass = new FormData(e.currentTarget).get("pass");
@@ -1215,6 +1215,7 @@ export default function Platform() {
               ? "Admin panel"
               : "Kabinetga kirish"}
         </h2>
+        <p>Ota-ona, murabbiy, homiy va tashkilot uchun yagona kirish. Kabinet telefon raqamingizga qarab ochiladi.</p>
         {!s.ready ? (
           <>
             <p>
@@ -1267,12 +1268,12 @@ export default function Platform() {
                       checked={staff}
                       onChange={(e) => setStaffLogin(e.target.checked)}
                     />{" "}
-                    Xodim sifatida kirish
+                    Murabbiy, homiy yoki administrator paroli bilan kirish
                   </label>
                 )}
                 {(!s.open || staff || target === "admin") && (
                   <label>
-                    Xodim paroli
+                    Kabinet paroli
                     <input
                       required
                       name="pass"
@@ -1823,7 +1824,7 @@ export default function Platform() {
             Chiqish <LogOut />
           </button>
         </div>
-        {role === "oila" && <Family s={s} />}
+        {role === "oila" && <Family s={s} busy={busy} run={run} />}
         {role === "ustoz" && <Coach s={s} run={run} busy={busy} />}
         {(role === "homiy" || (role === "oila" && s.pledges.length > 0)) && (
           <Reports s={s} sponsor />
