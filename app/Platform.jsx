@@ -33,6 +33,21 @@ import {
   Sun,
   Send,
   LogOut,
+  LayoutDashboard,
+  FileText,
+  Building2,
+  MessageSquare,
+  History,
+  Sparkles,
+  GraduationCap,
+  Lock,
+  Phone as PhoneIcon,
+  Mail,
+  BadgeCheck,
+  HandHeart,
+  Wallet,
+  House,
+  Eye,
 } from "lucide-react";
 import {
   regions,
@@ -61,7 +76,8 @@ import {
   active,
   closed,
 } from "../lib/engine.mjs";
-import { translate } from "../lib/script.mjs";
+import { translate, langs } from "../lib/i18n.mjs";
+import Splash from "./Splash";
 const nav = {
   loyiha: "Loyiha haqida",
   togaraklar: "To‘garaklar",
@@ -224,7 +240,10 @@ export default function Platform() {
     [err, E] = useState(""),
     [msg, N] = useState(""),
     [menu, U] = useState(false),
-    [cy, C] = useState(false),
+    [lang, L] = useState("uz"),
+    [langOpen, LO] = useState(false),
+    [ready, Ready] = useState(false),
+    [tab, Tab] = useState("umumiy"),
     [region, H] = useState(0),
     [view, V] = useState(""),
     [online, O] = useState(true);
@@ -352,7 +371,7 @@ export default function Platform() {
     F(read("filters", blank));
     Phone(read("phone", ""));
     Role(read("role", "oila"));
-    C(read("cy", false));
+    L(read("lang", read("cy", false) ? "cyrl" : "uz"));
     A(read("form", draft()));
     Step(read("step", 0));
     run("read");
@@ -371,11 +390,37 @@ export default function Platform() {
     save("filters", f);
     save("form", a);
     save("step", step);
-    save("cy", cy);
+    save("lang", lang);
     save("phone", phone);
     save("role", role);
-  }, [f, a, step, cy, phone, role]);
-  useEffect(() => translate(cy), [cy]);
+  }, [f, a, step, lang, phone, role]);
+  useEffect(() => translate(lang), [lang]);
+  useEffect(() => {
+    if (!busy && !ready) setTimeout(() => Ready(true), 350);
+  }, [busy]);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const els = document.querySelectorAll(
+      "main .block, main .card, main .direction, main .feature, main .stat, main .group, main .banner",
+    );
+    const io = new IntersectionObserver(
+      (es) =>
+        es.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add("in");
+            io.unobserve(e.target);
+          }
+        }),
+      { rootMargin: "0px 0px -8% 0px" },
+    );
+    els.forEach((el, i) => {
+      if (el.classList.contains("in")) return;
+      el.classList.add("reveal");
+      el.style.setProperty("--d", (i % 4) * 70 + "ms");
+      io.observe(el);
+    });
+    return () => io.disconnect();
+  });
   useEffect(() => {
     if (modal && !dialog.current.open) dialog.current.showModal();
     if (!modal) dialog.current.close();
@@ -491,6 +536,7 @@ export default function Platform() {
           </div>
         </section>
         {quick()}
+        {stats()}
         <section className="block">
           <div className="head">
             <h2>Uch yo‘nalish</h2>
@@ -525,7 +571,9 @@ export default function Platform() {
             })}
           </div>
         </section>
+        {features()}
         {steps()}
+        {popular()}
         {results()}
         <section className="block banner">
           <h2>Hamkorlik</h2>
@@ -591,6 +639,106 @@ export default function Platform() {
             </details>
           ))}
         </div>
+      </section>
+    );
+  }
+  function groupCard(g) {
+    return (
+      <button
+        key={g.id}
+        className="group card"
+        onClick={() => go("guruh/" + g.id)}
+      >
+        <Photo i={g.d + 1} alt={g.name} />
+        <span className="tag">
+          {free(s, g) ? free(s, g) + " ta bo‘sh o‘rin" : "Joy kutish"}
+        </span>
+        <h3>{g.name} ↗</h3>
+        <p>
+          {towns[g.r]} · {g.min}–{g.max} yosh
+        </p>
+        <b>
+          {g.days.join(" / ")} · {g.time}
+        </b>
+      </button>
+    );
+  }
+  function stats() {
+    const open = groups.filter((g) => enabled(s, g));
+    const list = [
+      [s.active.length, "Faol hudud"],
+      [open.length, "To‘garak guruhi"],
+      [new Set(open.map((g) => g.center)).size, "Hamkor markaz"],
+      ["0 so‘m", "Oila to‘lovi"],
+    ];
+    return (
+      <section className="stats">
+        {list.map(([v, k]) => (
+          <div key={k} className="stat">
+            <strong>{v}</strong>
+            <span>{k}</span>
+          </div>
+        ))}
+      </section>
+    );
+  }
+  function features() {
+    const list = [
+      [
+        Wallet,
+        "Oila uchun bepul",
+        "To‘garak haqini homiy yoki jamg‘arma to‘g‘ridan-to‘g‘ri markazga o‘tkazadi.",
+      ],
+      [
+        BadgeCheck,
+        "Imtihonsiz",
+        "Saralash, reyting va diplom talab qilinmaydi. Qiziqish yetarli.",
+      ],
+      [
+        House,
+        "Uyingizga yaqin",
+        "Mahalla, tuman va qulay vaqt bo‘yicha eng yaqin guruhni toping.",
+      ],
+      [
+        ShieldCheck,
+        "Tekshirilgan markazlar",
+        "Har bir markazning hujjatlari, ustozlari va xavfsizligi tekshiriladi.",
+      ],
+    ];
+    return (
+      <section className="block">
+        <div className="head">
+          <h2>Nega Iqtidorga imkoniyat?</h2>
+        </div>
+        <div className="features">
+          {list.map(([Icon, h, p], i) => (
+            <article key={h} className={"feature f" + i}>
+              <span className="badge">
+                <Icon />
+              </span>
+              <h3>{h}</h3>
+              <p>{p}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+    );
+  }
+  function popular() {
+    const list = groups.filter((g) => enabled(s, g)).slice(0, 6);
+    return (
+      <section className="block">
+        <div className="head">
+          <h2>Mashhur to‘garaklar</h2>
+          {link(
+            "togaraklar",
+            <>
+              Hammasini ko‘rish <ArrowRight />
+            </>,
+            "text",
+          )}
+        </div>
+        <div className="grid">{list.map(groupCard)}</div>
       </section>
     );
   }
@@ -670,25 +818,7 @@ export default function Platform() {
           </button>
         </div>
         <div className="grid">
-          {filtered.map((g) => (
-            <button
-              key={g.id}
-              className="group card"
-              onClick={() => go("guruh/" + g.id)}
-            >
-              <Photo i={g.d + 1} alt={g.name} />
-              <span className="tag">
-                {free(s, g) ? free(s, g) + " ta bo‘sh o‘rin" : "Joy kutish"}
-              </span>
-              <h3>{g.name} ↗</h3>
-              <p>
-                {towns[g.r]} · {g.min}–{g.max} yosh
-              </p>
-              <b>
-                {g.days.join(" / ")} · {g.time}
-              </b>
-            </button>
-          ))}
+          {filtered.map(groupCard)}
         </div>
         {!filtered.length && (
           <p>Guruh topilmadi. To‘garak so‘rovini qoldirishingiz mumkin.</p>
@@ -765,7 +895,8 @@ export default function Platform() {
           }
           if (pin !== otp) return E("Kod noto‘g‘ri");
           Phone("+998000000000");
-          Role("oila");
+          const want = target.split("/")[0];
+          Role(roles[want] ? want : "oila");
           Otp("");
           Pin("");
           go(
@@ -773,13 +904,21 @@ export default function Platform() {
               ? "ariza"
               : target === "hamkorlik"
                 ? "hamkorlik"
-                : "oila",
+                : roles[want]
+                  ? want
+                  : "oila",
             true,
             true,
           );
         }}
       >
-        <h2>{otp ? "Kodni kiriting" : "Kirish"}</h2>
+        <h2>
+          {otp
+            ? "Kodni kiriting"
+            : target === "admin"
+              ? "Admin panelga kirish"
+              : "Kirish"}
+        </h2>
         <p>Sinov muhiti. Haqiqiy raqam va shaxsiy ma’lumotlarni kiritmang.</p>
         <Input label="Sinov telefoni" value="+998 00 000 00 00" readOnly />
         {otp && (
@@ -1495,35 +1634,7 @@ export default function Platform() {
             </div>
           </>
         )}
-        {role === "admin" && (
-          <div className="box">
-            {open(
-              "settings",
-              "Muddatlar · " + s.hours + " soat / " + s.remind + " kun",
-              s,
-            )}
-            {regions.map((r, i) => (
-              <div className="line" key={r}>
-                {r} · {towns[i]}
-                {act(
-                  "area",
-                  s.active.includes(i) ? "Faol" : "Yopiq",
-                  { id: String(i) },
-                  { r: i },
-                  "soft",
-                )}
-              </div>
-            ))}
-            <details>
-              <summary>Amallar tarixi</summary>
-              {s.audit.map((x, i) => (
-                <p key={i}>
-                  {stamp(x.at)} · {roles[x.role]} · {x.op}
-                </p>
-              ))}
-            </details>
-          </div>
-        )}
+        {role === "admin" && admin()}
         <button
           className="text"
           onClick={() => {
@@ -1537,6 +1648,303 @@ export default function Platform() {
           Sinov yozuvlarini tozalash
         </button>
       </>
+    );
+  }
+  async function xlsx(name, rows) {
+    const Excel = (await import("exceljs")).default;
+    const book = new Excel.Workbook();
+    const sheet = book.addWorksheet(name);
+    sheet.addRows(rows);
+    sheet.columns.forEach((c) => (c.width = 24));
+    const el = document.createElement("a");
+    el.href = URL.createObjectURL(new Blob([await book.xlsx.writeBuffer()]));
+    el.download = name + ".xlsx";
+    el.click();
+  }
+  function admin() {
+    const tabs = [
+      ["umumiy", "Umumiy ko‘rinish", LayoutDashboard],
+      ["arizalar", "Arizalar", FileText],
+      ["togaraklar", "To‘garaklar", GraduationCap],
+      ["hududlar", "Hududlar", MapIcon],
+      ["hamkorlar", "Hamkorlar", HandHeart],
+      ["murojaatlar", "Murojaatlar", MessageSquare],
+      ["sozlamalar", "Sozlamalar", Settings],
+      ["tarix", "Amallar tarixi", History],
+    ];
+    const count = (st) => s.apps.filter((x) => x.status === st).length;
+    const paid = s.payments.reduce((v, x) => v + x.amount, 0);
+    const pledged = s.pledges.reduce((v, x) => v + x.amount * x.months, 0);
+    const kpi = [
+      [FileText, "Jami arizalar", s.apps.length],
+      [Clock, "Joy kutmoqda", count(wait)],
+      [BadgeCheck, "Yo‘llanma berilgan", s.apps.filter(active).length],
+      [MapIcon, "Faol hududlar", s.active.length + " / " + regions.length],
+      [HandHeart, "Homiylik takliflari", money(pledged)],
+      [Wallet, "Tasdiqlangan to‘lovlar", money(paid)],
+    ];
+    const statuses = [...new Set(s.apps.map((x) => x.status))];
+    const q = f.query.toLowerCase();
+    const apps = s.apps.filter((x) =>
+      (x.id + " " + x.first + " " + x.last + " " + x.club)
+        .toLowerCase()
+        .includes(q),
+    );
+    const audit = [...s.audit].reverse();
+    const pane = {
+      umumiy: (
+        <>
+          <div className="kpis">
+            {kpi.map(([Icon, k, v]) => (
+              <div key={k} className="kpi">
+                <Icon />
+                <span>{k}</span>
+                <strong>{v}</strong>
+              </div>
+            ))}
+          </div>
+          <div className="split top">
+            <div className="box">
+              <h3>Arizalar holati</h3>
+              {!statuses.length && <p>Hozircha arizalar yo‘q.</p>}
+              {statuses.map((st) => (
+                <div key={st} className="bar-row">
+                  <span>{st}</span>
+                  <i
+                    style={{
+                      width: (count(st) / s.apps.length) * 100 + "%",
+                    }}
+                  />
+                  <b>{count(st)}</b>
+                </div>
+              ))}
+            </div>
+            <div className="box">
+              <h3>So‘nggi amallar</h3>
+              {!audit.length && <p>Hozircha amallar yo‘q.</p>}
+              {audit.slice(0, 6).map((x, i) => (
+                <div key={i} className="line">
+                  <span>
+                    {roles[x.role]} · {x.op}
+                  </span>
+                  <small>{stamp(x.at)}</small>
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      ),
+      arizalar: (
+        <>
+          <div className="row">
+            <Input
+              label="Qidirish"
+              value={f.query}
+              set={setF("query")}
+              placeholder="Raqam, ism yoki to‘garak"
+            />
+            <button
+              className="soft"
+              onClick={() =>
+                xlsx("Arizalar", [
+                  ["Raqam", "Ism", "Familiya", "To‘garak", "Hudud", "Holat"],
+                  ...s.apps.map((x) => [
+                    x.id,
+                    x.first,
+                    x.last,
+                    x.club,
+                    regions[x.r],
+                    x.status,
+                  ]),
+                ])
+              }
+            >
+              <Download /> XLSX
+            </button>
+          </div>
+          <div className="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Raqam</th>
+                  <th>Ishtirokchi</th>
+                  <th>To‘garak</th>
+                  <th>Hudud</th>
+                  <th>Holat</th>
+                </tr>
+              </thead>
+              <tbody>
+                {apps.map((x) => (
+                  <tr key={x.id}>
+                    <td translate="no">{x.id}</td>
+                    <td translate="no">
+                      {x.first} {x.last}
+                    </td>
+                    <td>{x.club}</td>
+                    <td>{regions[x.r]}</td>
+                    <td>
+                      <span className="tag">{x.status}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!apps.length && <p className="empty">Hozircha yozuvlar yo‘q.</p>}
+          </div>
+        </>
+      ),
+      togaraklar: (
+        <div className="table">
+          <table>
+            <thead>
+              <tr>
+                <th>To‘garak</th>
+                <th>Markaz</th>
+                <th>Hudud</th>
+                <th>Yosh</th>
+                <th>Bo‘sh o‘rin</th>
+                <th>Holat</th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups.map((g) => (
+                <tr key={g.id}>
+                  <td>
+                    <b>{g.name}</b>
+                  </td>
+                  <td>{g.center}</td>
+                  <td>{towns[g.r]}</td>
+                  <td>
+                    {g.min}–{g.max}
+                  </td>
+                  <td>{free(s, g)}</td>
+                  <td>
+                    {act(
+                      "group",
+                      s.disabled.includes(g.id) ? "Yopiq" : "Faol",
+                      g,
+                      {},
+                      s.disabled.includes(g.id) ? "soft" : "lime",
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ),
+      hududlar: (
+        <div className="areas">
+          {regions.map((r, i) => (
+            <div className="card" key={r}>
+              <b>{r}</b>
+              <span>{towns[i]}</span>
+              {act(
+                "area",
+                s.active.includes(i) ? "Faol" : "Yopiq",
+                { id: String(i) },
+                { r: i },
+                s.active.includes(i) ? "lime" : "soft",
+              )}
+            </div>
+          ))}
+        </div>
+      ),
+      hamkorlar: (
+        <div className="split top">
+          <div className="box">
+            <h3>Homiylik takliflari</h3>
+            {!s.pledges.length && <p>Hozircha takliflar yo‘q.</p>}
+            {s.pledges.map((x) => (
+              <div className="line" key={x.id}>
+                <span>
+                  {x.id} · {get(x.group)?.name}
+                </span>
+                <b>
+                  {money(x.amount)} × {x.months} oy
+                </b>
+              </div>
+            ))}
+          </div>
+          <div className="box">
+            <h3>Markaz arizalari</h3>
+            {!s.centers.length && <p>Yangi markazlar yo‘q.</p>}
+            {s.centers.map((x) => (
+              <div className="line" key={x.id}>
+                <span translate="no">{x.name}</span>
+                <span className="tag">
+                  {x.checked ? "Tekshirildi" : "Tekshiruvda"}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ),
+      murojaatlar: (
+        <div className="box">
+          {!s.tickets.length && <p>Hozircha murojaatlar yo‘q.</p>}
+          {s.tickets.map((x) => (
+            <div className="line" key={x.id}>
+              <span>
+                {x.id} · {x.kind}
+              </span>
+              <span className="tag">
+                {x.reply ? "Javob berildi" : "Javob kutilmoqda"}
+              </span>
+            </div>
+          ))}
+        </div>
+      ),
+      sozlamalar: (
+        <div className="box">
+          <div className="line">
+            Taklif muddati
+            <b>{s.hours} soat</b>
+          </div>
+          <div className="line">
+            Eslatma
+            <b>{s.remind} kun</b>
+          </div>
+          <div className="row">{open("settings", "O‘zgartirish", s)}</div>
+        </div>
+      ),
+      tarix: (
+        <div className="box">
+          {!audit.length && <p>Hozircha amallar yo‘q.</p>}
+          {audit.map((x, i) => (
+            <div key={i} className="line">
+              <span>
+                {roles[x.role]} · {x.op}
+              </span>
+              <small>{stamp(x.at)}</small>
+            </div>
+          ))}
+        </div>
+      ),
+    };
+    return (
+      <div className="admin">
+        <aside>
+          <p className="side-title">
+            <Lock size={16} /> Admin panel
+          </p>
+          {tabs.map(([k, label, Icon]) => (
+            <button
+              key={k}
+              className={tab === k ? "on" : ""}
+              aria-current={tab === k ? "page" : undefined}
+              onClick={() => Tab(k)}
+            >
+              <Icon size={19} />
+              {label}
+            </button>
+          ))}
+        </aside>
+        <section className="pane" key={tab}>
+          <h3 className="pane-title">{tabs.find((x) => x[0] === tab)[1]}</h3>
+          {pane[tab]}
+        </section>
+      </div>
     );
   }
   const config = {
@@ -1779,7 +2187,8 @@ export default function Platform() {
   };
   return (
     <>
-      <header>
+      {!ready && <Splash leaving={!busy} />}
+      <header className="site">
         <div className="wrap bar">
           {link("", logo, "brand")}
           <nav className={menu ? "show" : ""}>
@@ -1790,10 +2199,38 @@ export default function Platform() {
             ))}
           </nav>
           <div className="tools">
-            <button translate="no" className="text" onClick={() => C(!cy)}>
-              <Globe size={20} />
-              {cy ? "Lotin" : "Ўзб"}
-            </button>
+            <div className="langs" translate="no">
+              <button
+                className="text"
+                aria-haspopup="true"
+                aria-expanded={langOpen}
+                aria-label="Til / Language"
+                onClick={() => LO(!langOpen)}
+              >
+                <Globe size={20} />
+                {langs.find((x) => x.id === lang)?.short}
+                <ChevronDown size={16} />
+              </button>
+              {langOpen && (
+                <div className="menu" role="menu">
+                  {langs.map((x) => (
+                    <button
+                      key={x.id}
+                      role="menuitemradio"
+                      aria-checked={x.id === lang}
+                      className={x.id === lang ? "on" : ""}
+                      onClick={() => {
+                        L(x.id);
+                        LO(false);
+                      }}
+                    >
+                      <b>{x.short}</b> {x.label}
+                      {x.id === lang && <Check size={16} />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             {link(
               phone ? role : "kirish",
               <>
@@ -1836,11 +2273,41 @@ export default function Platform() {
         {body()}
       </main>
       <footer>
-        <div className="wrap head">
-          {link("", logo, "brand")}
-          {link("yordam", "Yordam")}
-          {link("maxfiylik", "Maxfiylik")}
+        <div className="wrap foot">
+          <div>
+            {link("", logo, "brand")}
+            <p>
+              5–18 yoshli ishtirokchilar uchun kasb-hunar, fan va sport
+              to‘garaklari. Oila uchun to‘lov 0 so‘m.
+            </p>
+          </div>
+          <div>
+            <h4>Loyiha</h4>
+            {link("loyiha", "Loyiha haqida")}
+            {link("togaraklar", "To‘garaklar")}
+            {link("natijalar", "Natijalar")}
+          </div>
+          <div>
+            <h4>Hamkorlar</h4>
+            {link("hamkorlik", "Homiy bo‘lish")}
+            {link("hamkorlik", "Markazni qo‘shish")}
+            {link("admin", "Admin panel")}
+          </div>
+          <div>
+            <h4>Yordam</h4>
+            {link("yordam", "Ko‘p beriladigan savollar")}
+            {link("maxfiylik", "Maxfiylik")}
+            <span className="contact">
+              <PhoneIcon size={17} /> [TELEFON RAQAM]
+            </span>
+            <span className="contact">
+              <Mail size={17} /> [EMAIL]
+            </span>
+          </div>
+        </div>
+        <div className="wrap legal">
           <small>Sinov muhiti · Sun’iy ma’lumotlar</small>
+          <small>© 2026 Iqtidorga imkoniyat</small>
         </div>
       </footer>
       {(msg || err) && !modal && (

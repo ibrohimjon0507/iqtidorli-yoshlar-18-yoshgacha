@@ -85,3 +85,22 @@ test("Referral, attendance, objection, payment and duplicates", () => {
   go("moliya", "pay", { ...p, bank: "2", amount: 84000 });
   assert.equal(s.apps[0].invoice.paid, 224000);
 });
+test("Admin can switch a group off and on", () => {
+  let s = initial();
+  assert.throws(() => change(s, { role: "oila", op: "group", id: g.id }));
+  s = change(s, { role: "admin", op: "group", id: g.id });
+  assert.ok(s.disabled.includes(g.id));
+  assert.throws(() => apply(s));
+  s = change(s, { role: "admin", op: "group", id: g.id });
+  assert.equal(s.disabled.length, 0);
+});
+test("Translations cover phrases, parts and units", async () => {
+  const { tr } = await import("../lib/i18n.mjs");
+  assert.equal(tr("Ariza berish", "ru"), "Подать заявку");
+  assert.equal(tr("Ariza berish", "en"), "Apply now");
+  assert.equal(tr("Ariza berish", "uz"), "Ariza berish");
+  assert.equal(tr("Ariza berish", "cyrl"), "Ариза бериш");
+  assert.equal(tr(" Markazlar · Faol ", "en"), " Centres · Active ");
+  assert.equal(tr("10 ta bo‘sh o‘rin", "en"), "10 free seats");
+  assert.equal(tr("Yordam markazi ↗", "ru"), "Центр помощи ↗");
+});
