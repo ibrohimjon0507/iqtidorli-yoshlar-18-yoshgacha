@@ -1,3 +1,4 @@
+import { LIMIT, readAvatar, saveAvatar } from "../../lib/avatar.mjs";
 import { people } from "../../lib/people.mjs";
 import { kid, ownPassword } from "../../lib/staff.mjs";
 import * as demo from "../../lib/demo.mjs";
@@ -47,8 +48,9 @@ async function sample(tx, user, { op, id, p, rev }) {
       if (op === "checkin") await verifyCode(tx, s, user, { id, p });
       if (op === "demoReset") {
         s = demo.build();
-        await demo.restore(tx);
-      } else if (personnel.includes(op))
+        await demo.restore(tx, true);
+      } else if (op === "avatar") await saveAvatar(tx, user.login, p.image);
+      else if (personnel.includes(op))
         issued = await people(tx, s, user, { op, p }, demo.flags);
       else s = execute(s, user, { op, id, p, rev }, true);
     } catch (e) {
@@ -60,7 +62,7 @@ async function sample(tx, user, { op, id, p, rev }) {
     await demo.save(tx, s);
   }
   const out = { ...view(s, user), ...demo.flags };
-  out.user = { ...out.user, name: user.name, password: true };
+  out.user = { ...out.user, name: user.name, password: true, avatar: await readAvatar(tx, user.login) };
   out.issued = issued;
   if (user.role === "ustoz") out.codes = codes(user, out);
   if (["admin", "oila"].includes(user.role)) {
@@ -82,8 +84,10 @@ export async function POST(req) {
     )
       return reply({ error: "Ruxsat yo‘q" }, 403);
     const raw = await req.text();
-    if (raw.length > 16000) return reply({ error: "Hajm katta" }, 413);
+    if (raw.length > LIMIT + 1000) return reply({ error: "Hajm katta" }, 413);
     const cmd = JSON.parse(raw);
+    if (raw.length > 16000 && cmd.op !== "avatar")
+      return reply({ error: "Hajm katta" }, 413);
     if (!sql)
       return cmd.op === "read"
         ? reply({ ...initial(), ...flags() })
@@ -157,6 +161,8 @@ export async function POST(req) {
               open: intake(),
               version: process.env.IQ_CONSENT_VERSION,
             });
+          else if (cmd.op === "avatar")
+            await saveAvatar(tx, user.login, cmd.p.image);
           else if (["child", "childOff"].includes(cmd.op))
             await kid(tx, s, user, cmd);
           else if (cmd.op === "password")
@@ -186,6 +192,7 @@ export async function POST(req) {
       const out = { ...view(s, user), ...flags(), staff, issued };
       if (user) {
         out.user.name = user.name;
+        out.user.avatar = await readAvatar(tx, user.login);
         if (user.role === "ustoz") out.codes = codes(user, out);
         out.user.password = !!user.password || cmd.op === "password";
         if (user.role === "oila") {

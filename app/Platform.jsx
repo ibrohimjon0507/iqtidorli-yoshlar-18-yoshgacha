@@ -49,6 +49,7 @@ import {
   House,
   Eye,
 } from "lucide-react";
+import { Avatar, AvatarEditor } from "./Avatar";
 import { Guide, DemoBar, hints, actions } from "./Guide";
 import { Login, KidAccess, OwnPassword, SignInMode, kinds } from "./Access";
 import {
@@ -1755,9 +1756,7 @@ export default function Platform() {
             Chiqish <LogOut />
           </button>
         </div>
-        {s.user?.name && (
-          <p className="iq-name" translate="no">{s.user.name}</p>
-        )}
+        <AvatarEditor s={s} busy={busy} run={run} />
         <Guide role={role} />
         {role === "oila" && <Family s={s} busy={busy} run={run} />}
         {role === "bola" && <Family s={s} busy={busy} run={run} self />}
@@ -2563,7 +2562,7 @@ export default function Platform() {
             {link(
               phone ? role : "kirish",
               <>
-                <UserRound size={19} />
+                {phone ? <Avatar user={s.user} size={32} /> : <UserRound size={19} />}
                 {phone ? "Kabinet" : "Kirish"}
               </>,
               "blue",

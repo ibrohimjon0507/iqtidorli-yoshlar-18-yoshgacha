@@ -2110,3 +2110,10 @@ a.contact:hover {
 .iq-check{display:flex!important;gap:10px;align-items:center}.iq-check input{width:22px!important;min-height:22px!important;flex:none}
 .iq-checkin input{width:140px;min-height:52px;padding:0 14px;border:2px solid #185abd;border-radius:14px;font-size:26px;letter-spacing:8px;text-align:center}
 .iq-ok{color:#0c7a4e;font-weight:700}
+
+.iq-avatar{display:inline-grid;place-items:center;flex:none;overflow:hidden;border-radius:50%;background:#d9f56b;color:#112f54;font-weight:800;line-height:1}
+.iq-avatar img{width:100%;height:100%;object-fit:cover}
+.iq-me{display:flex;gap:18px;align-items:center;margin:0 0 22px}
+.iq-me .iq-name{margin:0}.iq-me .row{gap:4px 18px}.iq-me .text{min-height:36px}.iq-me small{color:#4c6382}
+.iq-pic{position:relative;border-radius:50%;line-height:0}
+.iq-pic i{position:absolute;right:-4px;bottom:-2px;display:grid;place-items:center;width:32px;height:32px;border:3px solid #fff;border-radius:50%;background:#185abd;color:#fff}
