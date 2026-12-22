@@ -2094,3 +2094,19 @@ a.contact:hover {
 .iq-month th,.iq-month td{padding:8px 6px;text-align:center;white-space:nowrap}
 .iq-month th:first-child,.iq-month td:first-child{text-align:left}
 @media(max-width:600px){.iq-marks{width:100%}.iq-marks button{flex:1;min-width:0;padding:0 6px}.iq-save .row{width:100%;flex-wrap:nowrap}.iq-save .blue{flex:1}}
+
+.iq-code{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px 24px;border-radius:22px;background:#112f54;color:#fff}
+.iq-code p{margin:4px 0 0;color:#cfe0f5}
+.iq-code strong{font-size:44px;letter-spacing:10px;line-height:1;color:#d9f56b}
+.iq-person{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid #dfe8f3}
+.iq-person>div{display:grid;gap:2px;flex:1 1 200px}
+.iq-person code,.iq-key code{padding:6px 10px;border-radius:9px;background:#ecf2f9;font-size:15px}
+.iq-person .soft{min-height:42px;padding:0 14px}
+.iq-issued{border:2px solid #1c9a68;background:#effaf4}
+.iq-key{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid #cfe9dc}
+.iq-key>div{display:flex;flex-wrap:wrap;gap:8px}.iq-key>div:first-child{display:grid;gap:2px}
+.iq-key code{background:#fff;font-size:17px;font-weight:700}
+.iq-find{margin:18px 0 6px}.iq-find input,.iq-find select{flex:1 1 180px;min-height:46px;padding:0 14px;border:1px solid #c9d7e8;border-radius:14px;background:#fff}
+.iq-check{display:flex!important;gap:10px;align-items:center}.iq-check input{width:22px!important;min-height:22px!important;flex:none}
+.iq-checkin input{width:140px;min-height:52px;padding:0 14px;border:2px solid #185abd;border-radius:14px;font-size:26px;letter-spacing:8px;text-align:center}
+.iq-ok{color:#0c7a4e;font-weight:700}

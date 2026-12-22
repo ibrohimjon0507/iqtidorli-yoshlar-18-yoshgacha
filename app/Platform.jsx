@@ -82,7 +82,8 @@ import { topics, descriptions } from "../lib/topics.mjs";
 import { CatalogEditor } from "./CatalogEditor";
 import { Discoveries, DiscoveryEditor } from "./Discoveries";
 import { Family, Coach, Reports } from "./Dashboards";
-import Staff from "./Staff";
+import People from "./People";
+import { Control } from "./Control";
 import Splash from "./Splash";
 const nav = {
   loyiha: "Loyiha haqida",
@@ -604,7 +605,7 @@ export default function Platform() {
       if (
         !document.hidden &&
         !modal &&
-        ["natijalar", "kashfiyotlar", "panel", "oila", "bola", "ish", "homiy"].includes(
+        ["natijalar", "kashfiyotlar", "panel", "oila", "bola", "ustoz", "ish", "homiy"].includes(
           page,
         )
       )
@@ -1766,6 +1767,7 @@ export default function Platform() {
           <Reports s={s} sponsor />
         )}
         {role === "panel" && <Reports s={s} xlsx={xlsx} />}
+        {role === "panel" && <Control s={s} run={run} busy={busy} />}
         {["oila", "ish"].includes(role) && (
           <div className="row">
             <button className="blue" onClick={() => apply()}>
@@ -1915,6 +1917,7 @@ export default function Platform() {
       ["umumiy", "Umumiy ko‘rinish", LayoutDashboard],
       ["togaraklar", "To‘garaklar", GraduationCap],
       ["xodimlar", "Foydalanuvchilar", Users],
+      ["nazorat", "Davomat nazorati", BadgeCheck],
       ["arizalar", "Arizalar", FileText],
       ["tahlil", "Tahlil va statistika", Layers],
       ["hududlar", "Hududlar", MapIcon],
@@ -1953,14 +1956,15 @@ export default function Platform() {
           busy={busy}
         />
       ),
-      xodimlar: <Staff s={s} run={run} busy={busy} />,
+      nazorat: <Control s={s} run={run} busy={busy} />,
+      xodimlar: <People s={s} run={run} busy={busy} />,
       umumiy: (
         <>
           <div className="iq-quick">
             {[
               ["togaraklar", "To‘garak qo‘shish", GraduationCap],
-              ["xodimlar", s.demo ? "Foydalanuvchilar" : "Foydalanuvchi qo‘shish", Users],
-              ["hududlar", "Hududni ochish", MapIcon],
+              ["xodimlar", "Odam qo‘shish", Users],
+              ["nazorat", "Davomat nazorati", BadgeCheck],
               ["tahlil", "Statistikani ko‘rish", Layers],
             ].map(([k, label, Icon]) => (
               <button key={k} className="soft" onClick={() => Tab(k)}>

@@ -20,6 +20,7 @@ import {
   active,
 } from "../lib/engine.mjs";
 import { topics } from "../lib/topics.mjs";
+import { Attest, CheckIn } from "./Control";
 import { Journal, MonthTable, weekday } from "./Journal";
 import { counts, marks } from "../lib/reports.mjs";
 
@@ -298,6 +299,7 @@ export function Family({ s, run, busy, self }) {
           sub={g.teacher + " · " + g.days.join(" / ") + " · " + g.time}
         />
       )}
+      {self && active(a) && <CheckIn a={a} run={run} busy={busy} />}
       {active(a) && (
         <div className="iq-today">
           <span>Bugun</span>
@@ -392,6 +394,7 @@ export function Family({ s, run, busy, self }) {
           )}
         </div>
       </div>
+      {!self && active(a) && <Attest a={a} run={run} busy={busy} />}
       <Progress a={a} />
       {!self && g && active(a) && <Conversation key={a.id} {...{ s, a, busy, run }} />}
       {!self && <Courses s={s} a={a} />}
@@ -442,6 +445,15 @@ export function Coach({ s, run, busy }) {
           </option>
         ))}
       </select>
+      {s.codes?.[g.id] && (
+        <div className="iq-code">
+          <div>
+            <b>Bugungi dars kodi</b>
+            <p>Bolalarga ko‘rsating. Kodni yozgan bola o‘zi «Keldi» bo‘ladi.</p>
+          </div>
+          <strong translate="no">{s.codes[g.id]}</strong>
+        </div>
+      )}
       <Journal
         key={g.id + date}
         {...{ g, list, date, run, busy }}

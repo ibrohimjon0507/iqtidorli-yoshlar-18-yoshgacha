@@ -3,7 +3,7 @@
 import postgres from "postgres";
 import { readFileSync } from "node:fs";
 import { password, matches, staffReady } from "./lib/auth.mjs";
-import { accounts } from "./lib/demo.mjs";
+import { restore } from "./lib/demo.mjs";
 import { connect } from "./lib/telegram.mjs";
 const env = process.env;
 const url = env.IQ_DATABASE_URL_UNPOOLED || env.IQ_DATABASE_URL;
@@ -35,11 +35,7 @@ else {
       if (!made.length) throw Error("IQ_ADMIN_PHONE boshqa xodimga biriktirilgan");
       console.log("[setup] Birinchi administrator yaratildi");
     }
-    for (const { login, hash, profile } of accounts)
-      await sql`insert into iq_staff(phone,hash,profile) values(${login},${hash},${sql.json(profile)})
-        on conflict(phone) do update set hash=excluded.hash,profile=excluded.profile,version=gen_random_uuid()
-        where iq_staff.profile->'demo' is not null and (iq_staff.hash<>excluded.hash or iq_staff.profile<>excluded.profile)`;
-    await sql`delete from iq_staff where profile->'demo' is not null and phone not in ${sql(accounts.map((a) => a.login))}`;
+    await restore(sql);
     console.log("[setup] Namuna kabinetlar tayyor");
   } finally {
     await sql.end();

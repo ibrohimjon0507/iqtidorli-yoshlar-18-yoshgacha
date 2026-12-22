@@ -81,7 +81,8 @@ export function Login({ s, kind, admin, busy, run, go, link, tel, Tel, otp, Otp,
     );
   const kid = ["bola", "demo"].includes(kind) && !admin;
   const family = kind === "oila" && !admin;
-  const password = kid || (s.passwordLogin && !viaBot);
+  const team = admin || kind === "jamoa";
+  const password = kid || ((!team || s.passwordLogin) && !viaBot);
   return (
     <form
       key={password ? "password" : "bot"}
@@ -108,14 +109,13 @@ export function Login({ s, kind, admin, busy, run, go, link, tel, Tel, otp, Otp,
       {password ? (
         <>
           <label>
-            {kid ? "Login" : "Telefon raqami"}
+            {kid ? "Login" : "Login (telefon raqami)"}
             <input
               name="login"
               required
               autoComplete="username"
               autoCapitalize="none"
               maxLength={40}
-              inputMode={kid ? "text" : "tel"}
               placeholder={kind === "demo" ? "trener-demo" : kid ? "ali-1234" : "+998"}
             />
           </label>
@@ -177,7 +177,7 @@ export function Login({ s, kind, admin, busy, run, go, link, tel, Tel, otp, Otp,
           <button className="blue" disabled={busy}>
             {otp ? "Tasdiqlash" : "Telegram orqali kirish"}
           </button>
-          {s.passwordLogin && (
+          {(!team || s.passwordLogin) && (
             <button type="button" className="text" onClick={() => bot(false)}>
               Parol bilan kirish
             </button>
@@ -321,8 +321,8 @@ export function SignInMode({ s, run, busy }) {
       </div>
       <p>
         {off
-          ? "Hamma telefon raqami va parol bilan kiradi. Taqdimotdan keyin botni qayta yoqish tavsiya etiladi."
-          : "Xodimlar Telegram kodi va parol bilan, ota-onalar Telegram kodi bilan kiradi."}
+          ? "Admin va jamoa ham telefon raqami va parol bilan kiradi. Taqdimotdan keyin botni qayta yoqish tavsiya etiladi."
+          : "Admin va jamoa Telegram kodi va parol bilan, qolganlar login va parol bilan kiradi."}
       </p>
       <button
         className={off ? "blue" : "soft"}

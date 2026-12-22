@@ -19,10 +19,20 @@ const missing = (a) => {
   return last.length === 2 && last.every((x) => x.mark !== CAME);
 };
 export function Journal({ g, list, date, run, busy, write }) {
-  const [picks, set] = useState({});
+  const [mine, set] = useState({});
   const saved = (a) => a.roll.find((x) => x.date === date)?.mark;
   const locked = (a) =>
-    date <= shut(a) || date < a.start || (saved(a) && !fixable(date));
+    date <= shut(a) ||
+    date < a.start ||
+    (saved(a) && (!fixable(date) || a.roll.find((x) => x.date === date).judged));
+  const here = (a) => a.checks?.some((x) => x.date === date && x.by === "bola");
+  // Children who entered the lesson code are marked present automatically.
+  const picks = {
+    ...Object.fromEntries(
+      list.filter((a) => here(a) && !saved(a) && !locked(a)).map((a) => [a.id, CAME]),
+    ),
+    ...mine,
+  };
   const pick = (a, mark) => {
     const next = { ...picks };
     if (mark === saved(a) || mark === picks[a.id]) delete next[a.id];
@@ -70,6 +80,7 @@ export function Journal({ g, list, date, run, busy, write }) {
               <b translate="no">
                 {a.first} {a.last}
               </b>
+              {here(a) && <small className="iq-ok">✓ Dars kodini kiritdi</small>}
               {missing(a) && (
                 <button type="button" className="iq-warn" onClick={() => write(a.id)}>
                   Ketma-ket 2 dars yo‘q · Oilaga yozish

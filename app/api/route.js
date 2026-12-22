@@ -1,10 +1,11 @@
-import { manage, kid, ownPassword } from "../../lib/staff.mjs";
+import { people } from "../../lib/people.mjs";
+import { kid, ownPassword } from "../../lib/staff.mjs";
 import * as demo from "../../lib/demo.mjs";
 import { NextResponse } from "next/server";
 import postgres from "postgres";
 import { initial, expire } from "../../lib/engine.mjs";
 import { view, execute } from "../../lib/access.mjs";
-import { authenticate, enter, digest, staffReady, intake } from "../../lib/auth.mjs";
+import { authenticate, enter, digest, limit, lessonCode, staffReady, intake } from "../../lib/auth.mjs";
 const sql = process.env.IQ_DATABASE_URL
   ? postgres(process.env.IQ_DATABASE_URL, {
       max: 3,
@@ -23,14 +24,32 @@ const flags = () => ({
   notice: process.env.IQ_NOTICE || "",
   version: process.env.IQ_CONSENT_VERSION || "",
 });
+const personnel = ["invite", "removeStaff", "resetPass", "participant"];
+const scope = (user) => (user.demo ? "demo|" : "");
+async function verifyCode(tx, s, user, { id, p }) {
+  if (!(await limit(tx, "code" + user.actor, 6, 600)))
+    throw Error("Juda ko‘p urinish. Biroz kuting.");
+  const a = s.apps.find((x) => x.id === id);
+  const group = scope(user) + a?.group;
+  if (!a || ![lessonCode(group), lessonCode(group, 1)].includes(p?.code))
+    throw Error("Kod noto‘g‘ri yoki eskirgan. Trenerdan yangisini so‘rang");
+}
+const codes = (user, out) =>
+  Object.fromEntries((user.groups || []).filter((id) => out.groups.some((g) => g.id === id)).map((id) => [id, lessonCode(scope(user) + id)]));
 // Demo accounts work only with iq_demo and never reach the code below.
 async function sample(tx, user, { op, id, p, rev }) {
   let s = expire(await demo.load(tx));
+  let issued;
   if (op !== "read") {
     try {
-      if (["invite", "removeStaff", "signin", "password", "child", "childOff"].includes(op))
+      if (["signin", "password", "child", "childOff"].includes(op))
         throw Error("Namuna rejimida bu amal o‘chirilgan");
-      if (op === "demoReset") s = demo.build();
+      if (op === "checkin") await verifyCode(tx, s, user, { id, p });
+      if (op === "demoReset") {
+        s = demo.build();
+        await demo.restore(tx);
+      } else if (personnel.includes(op))
+        issued = await people(tx, s, user, { op, p }, demo.flags);
       else s = execute(s, user, { op, id, p, rev }, true);
     } catch (e) {
       return reply(
@@ -42,12 +61,16 @@ async function sample(tx, user, { op, id, p, rev }) {
   }
   const out = { ...view(s, user), ...demo.flags };
   out.user = { ...out.user, name: user.name, password: true };
-  if (user.role === "admin")
-    out.staff = demo.accounts.map((a) => ({ phone: a.login, profile: a.profile }));
-  if (user.role === "oila")
-    out.kids = Object.fromEntries(
-      demo.accounts.filter((a) => out.apps.some((x) => x.child === a.profile.child)).map((a) => [a.profile.child, a.login]),
-    );
+  out.issued = issued;
+  if (user.role === "ustoz") out.codes = codes(user, out);
+  if (["admin", "oila"].includes(user.role)) {
+    const rows = await tx`select phone,profile from iq_staff where profile->'demo' is not null order by profile->>'role',phone`;
+    if (user.role === "admin") out.staff = rows;
+    else
+      out.kids = Object.fromEntries(
+        rows.filter((x) => out.apps.some((a) => a.child === x.profile.child)).map((x) => [x.profile.child, x.phone]),
+      );
+  }
   return reply(out);
 }
 export async function POST(req) {
@@ -106,6 +129,7 @@ export async function POST(req) {
             role: row.profile?.role || "oila",
             password: !!row.profile || undefined,
             phone: (row.profile?.demo && row.profile.phone) || row.phone,
+            login: row.phone,
             actor: digest(row.phone).slice(0, 18),
           };
       }
@@ -119,6 +143,7 @@ export async function POST(req) {
         ? await tx`select data from iq_records where id=1 for update`
         : await tx`select data from iq_records where id=1`;
       let s = expire(record?.data || initial());
+      let issued;
       if (write) {
         try {
           if (
@@ -126,8 +151,12 @@ export async function POST(req) {
             cmd.p?.version !== process.env.IQ_CONSENT_VERSION
           )
             throw Error("Rozilik matni yangilandi");
-          if (["invite", "removeStaff"].includes(cmd.op))
-            await manage(tx, s, user, cmd);
+          if (cmd.op === "checkin") await verifyCode(tx, s, user, cmd);
+          if (personnel.includes(cmd.op))
+            issued = await people(tx, s, user, cmd, {
+              open: intake(),
+              version: process.env.IQ_CONSENT_VERSION,
+            });
           else if (["child", "childOff"].includes(cmd.op))
             await kid(tx, s, user, cmd);
           else if (cmd.op === "password")
@@ -154,8 +183,10 @@ export async function POST(req) {
         user?.role === "admin"
           ? await tx`select phone,profile from iq_staff where profile->'demo' is null order by phone`
           : undefined;
-      const out = { ...view(s, user), ...flags(), staff };
+      const out = { ...view(s, user), ...flags(), staff, issued };
       if (user) {
+        out.user.name = user.name;
+        if (user.role === "ustoz") out.codes = codes(user, out);
         out.user.password = !!user.password || cmd.op === "password";
         if (user.role === "oila") {
           const mine = [...new Set(out.apps.map((a) => a.child))];

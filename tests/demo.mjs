@@ -45,3 +45,22 @@ test("Each demo parent sees only their own child; a coach can fix a recent mark"
   if (old < new Date(Date.parse(today()) - 7 * 864e5).toISOString().slice(0, 10))
     assert.throws(() => send(old, "Bekor qilindi"), /7 kun/);
 });
+test("False attendance surfaces: parent objection reaches the admin, not the coach", () => {
+  let s = build();
+  const act = (login, op, id, p) =>
+    (s = execute(s, user(login), { op, id, p, rev: s.audit.length }, true));
+  const id = s.apps[0].id;
+  act("trener-demo", "journal", s.groups[0].id, { date: today(), entries: [{ id, mark: "Qatnashdi" }] });
+  const before = view(s, user("superadmin-demo")).control.disputes.length;
+  act("azizbek-oila", "attest", id, { date: today(), came: false });
+  assert.equal(view(s, user("superadmin-demo")).control.disputes.length, before + 1);
+  assert.ok(!JSON.stringify(view(s, user("trener-demo"))).includes('"by":"oila"'));
+  assert.throws(() => act("madina-oila", "attest", id, { date: today(), came: true }));
+  assert.throws(() => act("trener-demo", "judge", id, { date: today(), mark: "Qatnashdi" }));
+  act("superadmin-demo", "judge", id, { date: today(), mark: "Kelmadi" });
+  assert.equal(view(s, user("superadmin-demo")).control.disputes.length, before);
+  assert.throws(() => act("trener-demo", "journal", s.groups[0].id, { date: today(), entries: [{ id, mark: "Qatnashdi" }] }), /administrator/);
+  act("madina-demo", "checkin", s.apps[1].id, {});
+  assert.throws(() => act("madina-demo", "checkin", s.apps[1].id, {}));
+  assert.throws(() => act("madina-demo", "checkin", s.apps[2].id, {}));
+});
