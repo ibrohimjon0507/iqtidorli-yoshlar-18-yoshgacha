@@ -1,4 +1,5 @@
 import { LIMIT, readAvatar, saveAvatar } from "../../lib/avatar.mjs";
+import { register } from "../../lib/register.mjs";
 import { people } from "../../lib/people.mjs";
 import { kid, ownPassword } from "../../lib/staff.mjs";
 import * as demo from "../../lib/demo.mjs";
@@ -25,7 +26,7 @@ const flags = () => ({
   notice: process.env.IQ_NOTICE || "",
   version: process.env.IQ_CONSENT_VERSION || "",
 });
-const personnel = ["invite", "removeStaff", "resetPass", "participant"];
+const personnel = ["invite", "removeStaff", "resetPass", "participant", "approvePerson"];
 const scope = (user) => (user.demo ? "demo|" : "");
 async function verifyCode(tx, s, user, { id, p }) {
   if (!(await limit(tx, "code" + user.actor, 6, 600)))
@@ -100,17 +101,20 @@ export async function POST(req) {
       res.cookies.delete("iq_live");
       return res;
     }
-    if (["send", "verify", "enter"].includes(cmd.op)) {
+    if (["send", "verify", "enter", "register"].includes(cmd.op)) {
       const ip = req.headers.get("x-vercel-forwarded-for") || "local";
       const result =
         cmd.op === "enter"
           ? await enter(sql, cmd.p || {}, ip)
+          : cmd.op === "register"
+            ? await register(sql, cmd.p || {}, ip)
           : await authenticate(sql, cmd.op, cmd.p || {}, ip);
       if (result.error) return reply(result, 403);
       const res = reply({
         sent: result.sent,
         link: result.link,
         role: result.role,
+        pending: result.pending,
       });
       if (result.token)
         res.cookies.set("iq_live", result.token, {
@@ -127,7 +131,7 @@ export async function POST(req) {
       if (token && staffReady()) {
         const [row] =
           await tx`select s.phone,s.version,f.profile from iq_sessions s left join iq_staff f on s.phone=f.phone where s.token=${digest(token)} and s.expires>now() and s.version is not distinct from f.version for update of s`;
-        if (row && (row.profile || intake()))
+        if (row && !row.profile?.pending && (row.profile || intake()))
           user = {
             ...row.profile,
             role: row.profile?.role || "oila",

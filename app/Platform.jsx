@@ -50,8 +50,8 @@ import {
   Eye,
 } from "lucide-react";
 import { Avatar, AvatarEditor } from "./Avatar";
-import { Guide, DemoBar, hints, actions } from "./Guide";
-import { Login, KidAccess, OwnPassword, SignInMode, kinds } from "./Access";
+import { Guide, DemoBar } from "./Guide";
+import { Login, KidAccess, OwnPassword, kinds } from "./Access";
 import {
   regions,
   dirs,
@@ -83,7 +83,8 @@ import { topics, descriptions } from "../lib/topics.mjs";
 import { CatalogEditor } from "./CatalogEditor";
 import { Discoveries, DiscoveryEditor } from "./Discoveries";
 import { Family, Coach, Reports } from "./Dashboards";
-import People from "./People";
+import { Admin } from "./Admin";
+import { Register } from "./Register";
 import { Control } from "./Control";
 import Splash from "./Splash";
 const nav = {
@@ -385,11 +386,11 @@ export default function Platform() {
       T(path);
       path = "kirish";
     }
-    else if (path.split("/")[0] === "kirish") {
+    else if (["kirish", "royxat"].includes(path.split("/")[0])) {
       if (target === "admin" || path === "kirish") T("");
       Otp(false);
     }
-    if (path.split("/")[0] === "kirish" && phone) path = role;
+    if (["kirish", "royxat"].includes(path.split("/")[0]) && phone) path = role;
     history[replace ? "replaceState" : "pushState"]({}, "", "/" + path);
     R(path);
     M("");
@@ -455,9 +456,14 @@ export default function Platform() {
 
         return true;
       }
-      const signin = ["verify", "enter"].includes(op);
+      const signin = ["verify", "enter", "register"].includes(op);
       if (signin) {
-        await request({ op, p });
+        const result = await request({ op, p });
+        if (result.pending) {
+          Otp(false);
+          Pin("");
+          return "pending";
+        }
         Otp(false);
         Pin("");
       }
@@ -473,6 +479,7 @@ export default function Platform() {
         next.user &&
         (signin ||
           location.pathname.startsWith("/kirish") ||
+          location.pathname.startsWith("/royxat") ||
           location.pathname === "/admin" ||
           location.pathname === "/ariza" ||
           (Object.hasOwn(roles, location.pathname.slice(1)) &&
@@ -496,7 +503,7 @@ export default function Platform() {
         M("");
         R("kirish");
       }
-      if (!["read", "verify", "enter"].includes(op)) {
+      if (!["read", "verify", "enter", "register"].includes(op)) {
         M("");
         flash("Saqlandi");
       }
@@ -1750,13 +1757,12 @@ export default function Platform() {
     return (
       <>
         <DemoBar s={s} busy={busy} run={run} />
-        <div className="head">
-          <h2>{role === "oila" ? "Ota-ona" : role === "ustoz" ? "Trener-murabbiy" : role === "admin" && s.demo ? "Super admin" : roles[role]} kabineti</h2>
+        <section className={role === "admin" ? "cab-top slim" : "cab-top"}>
+          <AvatarEditor s={s} busy={busy} run={run} title={<h2>{role === "oila" ? "Ota-ona" : role === "ustoz" ? "Trener-murabbiy" : role === "admin" && s.demo ? "Super admin" : roles[role]} kabineti</h2>} />
           <button className="soft" onClick={() => run("logout")}>
             Chiqish <LogOut />
           </button>
-        </div>
-        <AvatarEditor s={s} busy={busy} run={run} />
+        </section>
         <Guide role={role} />
         {role === "oila" && <Family s={s} busy={busy} run={run} />}
         {role === "bola" && <Family s={s} busy={busy} run={run} self />}
@@ -1895,7 +1901,7 @@ export default function Platform() {
             </div>
           </>
         )}
-        {role === "admin" && admin()}
+        {role === "admin" && <Admin {...{ s, run, busy, open, xlsx, stamp, tab, Tab }} />}
         <OwnPassword s={s} busy={busy} run={run} />
       </>
     );
@@ -1910,328 +1916,6 @@ export default function Platform() {
     el.href = URL.createObjectURL(new Blob([await book.xlsx.writeBuffer()]));
     el.download = name + ".xlsx";
     el.click();
-  }
-  function admin() {
-    const tabs = [
-      ["umumiy", "Umumiy ko‘rinish", LayoutDashboard],
-      ["togaraklar", "To‘garaklar", GraduationCap],
-      ["xodimlar", "Foydalanuvchilar", Users],
-      ["nazorat", "Davomat nazorati", BadgeCheck],
-      ["arizalar", "Arizalar", FileText],
-      ["tahlil", "Tahlil va statistika", Layers],
-      ["hududlar", "Hududlar", MapIcon],
-      ["hamkorlar", "Hamkorlar", HandHeart],
-      ["murojaatlar", "Murojaatlar", MessageSquare],
-      ["kashfiyotlar", "Bizning kashfiyotlarimiz", Trophy],
-      ["sozlamalar", "Sozlamalar", Settings],
-      ["tarix", "Amallar tarixi", History],
-    ];
-    const count = (st) => s.apps.filter((x) => x.status === st).length;
-    const paid = s.payments.reduce((v, x) => v + x.amount, 0);
-    const pledged = s.pledges.reduce((v, x) => v + x.amount * x.months, 0);
-    const kpi = [
-      [FileText, "Jami arizalar", s.apps.length],
-      [Clock, "Joy kutmoqda", count(wait)],
-      [BadgeCheck, "Yo‘llanma berilgan", s.apps.filter(active).length],
-      [MapIcon, "Faol hududlar", s.active.length + " / " + regions.length],
-      [HandHeart, "Homiylik takliflari", money(pledged)],
-      [Wallet, "Tasdiqlangan to‘lovlar", money(paid)],
-    ];
-    const statuses = [...new Set(s.apps.map((x) => x.status))];
-    const q = f.query.toLowerCase();
-    const apps = s.apps.filter((x) =>
-      (x.id + " " + x.first + " " + x.last + " " + x.club)
-        .toLowerCase()
-        .includes(q),
-    );
-    const audit = [...s.audit].reverse();
-    const pane = {
-      tahlil: <Reports s={s} xlsx={xlsx} />,
-      kashfiyotlar: (
-        <DiscoveryEditor
-          groups={groups}
-          items={s.discoveries}
-          run={run}
-          busy={busy}
-        />
-      ),
-      nazorat: <Control s={s} run={run} busy={busy} />,
-      xodimlar: <People s={s} run={run} busy={busy} />,
-      umumiy: (
-        <>
-          <div className="iq-quick">
-            {[
-              ["togaraklar", "To‘garak qo‘shish", GraduationCap],
-              ["xodimlar", "Odam qo‘shish", Users],
-              ["nazorat", "Davomat nazorati", BadgeCheck],
-              ["tahlil", "Statistikani ko‘rish", Layers],
-            ].map(([k, label, Icon]) => (
-              <button key={k} className="soft" onClick={() => Tab(k)}>
-                <Icon size={19} /> {label}
-              </button>
-            ))}
-          </div>
-          <div className="kpis">
-            {kpi.map(([Icon, k, v]) => (
-              <div key={k} className="kpi">
-                <Icon />
-                <span>{k}</span>
-                <strong>{v}</strong>
-              </div>
-            ))}
-          </div>
-          <div className="split top">
-            <div className="box">
-              <h3>Arizalar holati</h3>
-              {!statuses.length && <p>Hozircha arizalar yo‘q.</p>}
-              {statuses.map((st) => (
-                <div key={st} className="bar-row">
-                  <span>{st}</span>
-                  <i
-                    style={{
-                      width: (count(st) / s.apps.length) * 100 + "%",
-                    }}
-                  />
-                  <b>{count(st)}</b>
-                </div>
-              ))}
-            </div>
-            <div className="box">
-              <h3>So‘nggi amallar</h3>
-              {!audit.length && <p>Hozircha amallar yo‘q.</p>}
-              {audit.slice(0, 6).map((x, i) => (
-                <div key={i} className="line">
-                  <span>
-                    {roles[x.role]} · {actions[x.op] || x.op}
-                  </span>
-                  <small>{stamp(x.at)}</small>
-                </div>
-              ))}
-            </div>
-          </div>
-        </>
-      ),
-      arizalar: (
-        <>
-          <div className="row">
-            <Input
-              label="Qidirish"
-              value={f.query}
-              set={setF("query")}
-              placeholder="Raqam, ism yoki to‘garak"
-            />
-            <button
-              className="soft"
-              onClick={() =>
-                xlsx("Arizalar", [
-                  ["Raqam", "Ism", "Familiya", "To‘garak", "Hudud", "Holat"],
-                  ...s.apps.map((x) => [
-                    x.id,
-                    x.first,
-                    x.last,
-                    x.club,
-                    regions[x.r],
-                    x.status,
-                  ]),
-                ])
-              }
-            >
-              <Download /> XLSX
-            </button>
-          </div>
-          <div className="table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Raqam</th>
-                  <th>Ishtirokchi</th>
-                  <th>To‘garak</th>
-                  <th>Hudud</th>
-                  <th>Holat</th>
-                </tr>
-              </thead>
-              <tbody>
-                {apps.map((x) => (
-                  <tr key={x.id}>
-                    <td translate="no">{x.id}</td>
-                    <td translate="no">
-                      {x.first} {x.last}
-                    </td>
-                    <td>{x.club}</td>
-                    <td>{regions[x.r]}</td>
-                    <td>
-                      <span className="tag">{x.status}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!apps.length && <p className="empty">Hozircha yozuvlar yo‘q.</p>}
-          </div>
-        </>
-      ),
-      togaraklar: (
-        <>
-          <CatalogEditor groups={groups} run={run} busy={busy} />
-          <div className="table">
-            <table>
-              <thead>
-                <tr>
-                  <th>To‘garak</th>
-                  <th>Markaz</th>
-                  <th>Hudud</th>
-                  <th>Yosh</th>
-                  <th>Bo‘sh o‘rin</th>
-                  <th>Holat</th>
-                </tr>
-              </thead>
-              <tbody>
-                {groups.map((g) => (
-                  <tr key={g.id}>
-                    <td>
-                      <b>{g.name}</b>
-                      <br />
-                      <small translate="no">{g.id}</small>
-                    </td>
-                    <td>{g.center}</td>
-                    <td>{g.town}</td>
-                    <td>
-                      {g.min}–{g.max}
-                    </td>
-                    <td>{free(s, g)}</td>
-                    <td>
-                      {act(
-                        "group",
-                        s.disabled.includes(g.id) ? "Yopiq" : "Faol",
-                        g,
-                        {},
-                        s.disabled.includes(g.id) ? "soft" : "lime",
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      ),
-      hududlar: (
-        <div className="areas">
-          {regions.map((r, i) => (
-            <div className="card" key={r}>
-              <b>{r}</b>
-              {towns[i] !== r && <span>{towns[i]}</span>}
-              {act(
-                "area",
-                s.active.includes(i) ? "Faol" : "Yopiq",
-                { id: String(i) },
-                { r: i },
-                s.active.includes(i) ? "lime" : "soft",
-              )}
-            </div>
-          ))}
-        </div>
-      ),
-      hamkorlar: (
-        <div className="split top">
-          <div className="box">
-            <h3>Homiylik takliflari</h3>
-            {!s.pledges.length && <p>Hozircha takliflar yo‘q.</p>}
-            {s.pledges.map((x) => (
-              <div className="line" key={x.id}>
-                <span>
-                  {x.id} · {get(x.group)?.name}
-                </span>
-                <b>
-                  {money(x.amount)} × {x.months} oy
-                </b>
-              </div>
-            ))}
-          </div>
-          <div className="box">
-            <h3>Markaz arizalari</h3>
-            {!s.centers.length && <p>Yangi markazlar yo‘q.</p>}
-            {s.centers.map((x) => (
-              <div className="line" key={x.id}>
-                <span translate="no">{x.name}</span>
-                <span className="tag">
-                  {x.checked ? "Tekshirildi" : "Tekshiruvda"}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      ),
-      murojaatlar: (
-        <div className="box">
-          {!s.tickets.length && <p>Hozircha murojaatlar yo‘q.</p>}
-          {s.tickets.map((x) => (
-            <div className="line" key={x.id}>
-              <span>
-                {x.id} · {x.kind}
-              </span>
-              <span className="tag">
-                {x.reply ? "Javob berildi" : "Javob kutilmoqda"}
-              </span>
-            </div>
-          ))}
-        </div>
-      ),
-      sozlamalar: (
-        <>
-        <SignInMode s={s} busy={busy} run={run} />
-        <div className="box">
-          <div className="line">
-            Taklif muddati
-            <b>{s.hours} soat</b>
-          </div>
-          <div className="line">
-            Eslatma
-            <b>{s.remind} kun</b>
-          </div>
-          <div className="row">{open("settings", "O‘zgartirish", s)}</div>
-        </div>
-        </>
-      ),
-      tarix: (
-        <div className="box">
-          {!audit.length && <p>Hozircha amallar yo‘q.</p>}
-          {audit.map((x, i) => (
-            <div key={i} className="line">
-              <span>
-                {roles[x.role]} · {actions[x.op] || x.op}
-              </span>
-              <small>{stamp(x.at)}</small>
-            </div>
-          ))}
-        </div>
-      ),
-    };
-    return (
-      <div className="admin">
-        <aside>
-          <p className="side-title">
-            <Lock size={16} /> Admin panel
-          </p>
-          {tabs.map(([k, label, Icon]) => (
-            <button
-              key={k}
-              className={tab === k ? "on" : ""}
-              aria-current={tab === k ? "page" : undefined}
-              onClick={() => Tab(k)}
-            >
-              <Icon size={19} />
-              {label}
-            </button>
-          ))}
-        </aside>
-        <section className="pane" key={tab}>
-          <h3 className="pane-title">{tabs.find((x) => x[0] === tab)[1]}</h3>
-          <p>{hints[tab]}</p>
-          {pane[tab]}
-        </section>
-      </div>
-    );
   }
   const config = {
     center: [
@@ -2447,6 +2131,10 @@ export default function Platform() {
         return subject(topics.find((t) => t.slug === id));
       case "guruh":
         return detail(get(id));
+      case "royxat":
+        return (
+          <Register {...{ s, run, busy, go, link, otp, Otp, pin, Pin }} kind={id || ""} key={id || "who"} />
+        );
       case "kirish":
         return login();
       case "loyiha":

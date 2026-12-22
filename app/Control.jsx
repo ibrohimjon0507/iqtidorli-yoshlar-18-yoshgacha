@@ -9,7 +9,7 @@ export function Control({ s, run, busy }) {
   const { groups = [], disputes = [] } = s.control || {};
   return (
     <>
-      <div className="box">
+      <div className="adm-panel">
         <h3>
           <ShieldAlert /> Tekshirish kerak
         </h3>

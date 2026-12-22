@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Copy, KeyRound, Trash2, UserPlus } from "lucide-react";
 import { enabled, free, regions, roles } from "../lib/engine.mjs";
 import { loginId } from "./Access";
+import { Avatar } from "./Avatar";
 const jobs = {
   ustoz: "Trener-murabbiy",
   homiy: "Homiy / hamkor",
@@ -67,7 +68,7 @@ function Person({ s, run, busy, close }) {
   const [role, set] = useState("ustoz");
   return (
     <form
-      className="box signin"
+      className="adm-panel signin"
       onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
@@ -145,7 +146,7 @@ function Participant({ s, run, busy, close }) {
   if (!groups.length) return <p className="box">Avval bo‘sh joyli faol guruh oching.</p>;
   return (
     <form
-      className="box signin"
+      className="adm-panel signin"
       onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
@@ -208,15 +209,17 @@ export default function People({ s, run, busy }) {
   const Form = { person: Person, kid: Participant }[form];
   const nameOf = (x) =>
     x.profile.name || x.profile.child?.split("|").slice(0, 2).join(" ") || roles[x.profile.role];
+  const pending = (s.staff || []).filter((x) => x.profile.pending);
   const list = (s.staff || []).filter(
     (x) =>
+      !x.profile.pending &&
       (!role || x.profile.role === role) &&
       (nameOf(x) + " " + x.phone).toLowerCase().includes(q.toLowerCase()),
   );
   const present = [...new Set((s.staff || []).map((x) => x.profile.role))];
   return (
     <>
-      <div className="iq-quick">
+      <div className="iq-quick adm-pair">
         <button className={form === "kid" ? "blue" : "soft"} onClick={() => open(form === "kid" ? "" : "kid")}>
           <UserPlus size={19} /> Ishtirokchi qo‘shish
         </button>
@@ -225,6 +228,44 @@ export default function People({ s, run, busy }) {
         </button>
       </div>
       <Issued s={s} />
+      {pending.map((x) => (
+        <form
+          key={x.phone}
+          className="adm-panel adm-pending"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run("approvePerson", "staff", { phone: x.phone, groups: new FormData(e.currentTarget).getAll("groups") });
+          }}
+        >
+          <Avatar user={{ name: nameOf(x) }} size={48} />
+          <div>
+            <b translate="no">{nameOf(x)}</b>
+            <small translate="no">{x.phone}</small>
+            <p translate="no">{x.profile.about}</p>
+            {!x.profile.verified && <small>Telefon raqami tasdiqlanmagan, qo‘ng‘iroq qilib tekshiring</small>}
+          </div>
+          <label>
+            Guruh biriktiring
+            <select name="groups" required defaultValue={s.groups.length === 1 ? s.groups[0].id : ""}>
+              <option value="">Tanlang</option>
+              {s.groups.map((g) => (
+                <option key={g.id} value={g.id}>{g.name} · {g.time}</option>
+              ))}
+            </select>
+          </label>
+          <span className="row">
+            <button className="blue" disabled={busy}>Tasdiqlash</button>
+            <button
+              type="button"
+              className="soft"
+              disabled={busy}
+              onClick={() => confirm("So‘rov rad etilsinmi?") && run("removeStaff", "staff", { phone: x.phone })}
+            >
+              Rad etish
+            </button>
+          </span>
+        </form>
+      ))}
       {Form && <Form {...{ s, run, busy }} close={() => open("")} />}
       <div className="row iq-find">
         <input
@@ -240,8 +281,10 @@ export default function People({ s, run, busy }) {
           ))}
         </select>
       </div>
+      <div className="adm-panel adm-list">
       {list.map((x) => (
         <div className="iq-person" key={x.phone}>
+          <Avatar user={{ name: nameOf(x) }} size={42} />
           <div>
             <b translate="no">{nameOf(x)}</b>
             <small>{roles[x.profile.role]}</small>
@@ -278,7 +321,8 @@ export default function People({ s, run, busy }) {
           )}
         </div>
       ))}
-      {!list.length && <p className="box">Hech kim topilmadi.</p>}
+      {!list.length && <p>Hech kim topilmadi.</p>}
+      </div>
     </>
   );
 }

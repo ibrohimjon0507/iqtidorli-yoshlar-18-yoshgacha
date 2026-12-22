@@ -1,33 +1,21 @@
 "use client";
 import { useState } from "react";
+import { ChevronLeft } from "lucide-react";
 import { topics } from "../lib/topics.mjs";
 import { regions, days, slots } from "../lib/engine.mjs";
-export function CatalogEditor({ run, busy, groups }) {
-  const [id, set] = useState(""),
+export function CatalogEditor({ run, busy, groups, start, close }) {
+  const id = start,
     g = groups.find((x) => x.id === id) || {};
   const [photo, choose] = useState("");
   return (
-    <details className="box editor">
-      <summary>Guruh qo‘shish yoki tahrirlash</summary>
+    <div className="adm-panel editor">
+      <button type="button" className="text" onClick={close}>
+        <ChevronLeft size={18} /> To‘garaklarga qaytish
+      </button>
+      <h3>{id ? "To‘garakni tahrirlash" : "Yangi to‘garak"}</h3>
       <p>
-        Faqat tasdiqlangan ma’lumotlarni kiriting. Yangi guruh yopiq saqlanadi.
-        Uni jadvaldan va tegishli hududni “Hududlar” bo‘limidan faollashtiring.
+        Yangi to‘garak yopiq saqlanadi. Tayyor bo‘lgach, ro‘yxatda yoqasiz.
       </p>
-      <select
-        aria-label="Guruh"
-        value={id}
-        onChange={(e) => {
-          set(e.target.value);
-          choose("");
-        }}
-      >
-        <option value="">+ Yangi guruh</option>
-        {groups.map((x) => (
-          <option key={x.id} value={x.id}>
-            {x.name} · {x.center} · {x.time}
-          </option>
-        ))}
-      </select>
       <form
         key={id}
         onSubmit={async (e) => {
@@ -50,8 +38,7 @@ export function CatalogEditor({ run, busy, groups }) {
             p[k] = Number(p[k]);
           if (await run("saveGroup", id || "g-" + crypto.randomUUID(), p)) {
             form.reset();
-            set("");
-            choose("");
+            close();
           }
         }}
       >
@@ -129,7 +116,7 @@ export function CatalogEditor({ run, busy, groups }) {
             ))}
           </select>
         </label>
-        <div className="row">
+        <div className="row adm-days">
           {days.map((d) => (
             <label key={d}>
               <input
@@ -150,6 +137,6 @@ export function CatalogEditor({ run, busy, groups }) {
           Saqlash
         </button>
       </form>
-    </details>
+    </div>
   );
 }

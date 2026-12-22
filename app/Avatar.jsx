@@ -36,7 +36,7 @@ async function shrink(file) {
   }
   throw Error();
 }
-export function AvatarEditor({ s, run, busy }) {
+export function AvatarEditor({ s, run, busy, title }) {
   const input = useRef(),
     [error, set] = useState("");
   return (
@@ -48,10 +48,11 @@ export function AvatarEditor({ s, run, busy }) {
         aria-label="Profil rasmini tanlash"
         onClick={() => input.current.click()}
       >
-        <Avatar user={s.user} size={84} />
+        <Avatar user={s.user} size={s.user?.role === "admin" ? 60 : 84} />
         <i><Camera size={17} /></i>
       </button>
       <div>
+        {title}
         {s.user?.name && <p className="iq-name" translate="no">{s.user.name}</p>}
         <div className="row">
           <button type="button" className="text" disabled={busy} onClick={() => input.current.click()}>

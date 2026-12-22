@@ -77,6 +77,11 @@ export function Login({ s, kind, admin, busy, run, go, link, tel, Tel, otp, Otp,
             </button>
           ))}
         </div>
+        {s.register && (
+          <p className="iq-under">
+            Hisobingiz yo‘qmi? {link("royxat", "Ro‘yxatdan o‘tish", "text")}
+          </p>
+        )}
       </section>
     );
   const kid = ["bola", "demo"].includes(kind) && !admin;
@@ -123,6 +128,9 @@ export function Login({ s, kind, admin, busy, run, go, link, tel, Tel, otp, Otp,
           <button className="blue" disabled={busy}>
             Kirish
           </button>
+          {s.register && ["oila", "ustoz", "homiy"].includes(kind) && (
+            <p>Hisobingiz yo‘qmi? {link("royxat/" + kind, "Ro‘yxatdan o‘tish", "text")}</p>
+          )}
           {kind === "bola" && <p>Login va parolni ota-onangiz o‘z kabinetidan ochib beradi.</p>}
           {family && (
             <button type="button" className="text" onClick={() => bot(true)}>
@@ -313,19 +321,21 @@ export function SignInMode({ s, run, busy }) {
   const off = s.passwordLogin;
   if (s.demo) return null;
   return (
-    <div className="box">
-      <h3>Kirish usuli</h3>
-      <div className="line">
-        Telegram bot kodi
-        <b>{off ? "O‘chirilgan" : "Yoqilgan"}</b>
-      </div>
+    <div className="adm-panel adm-setting">
+      <div>
+      <h3>Admin uchun Telegram kodi</h3>
       <p>
         {off
           ? "Admin va jamoa ham telefon raqami va parol bilan kiradi. Taqdimotdan keyin botni qayta yoqish tavsiya etiladi."
           : "Admin va jamoa Telegram kodi va parol bilan, qolganlar login va parol bilan kiradi."}
       </p>
+      </div>
       <button
-        className={off ? "blue" : "soft"}
+        type="button"
+        role="switch"
+        aria-checked={!off}
+        aria-label="Telegram bot kodi"
+        className="adm-switch"
         disabled={busy}
         onClick={() =>
           (off ||
@@ -335,7 +345,7 @@ export function SignInMode({ s, run, busy }) {
           run("signin", "signin", { bot: !!off })
         }
       >
-        {off ? "Botni yoqish" : "Botni o‘chirish"}
+        <i />
       </button>
     </div>
   );
