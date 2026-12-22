@@ -2,7 +2,7 @@
 const steps = {
   oila: ["To‘garak tanlang va ariza yuboring.", "Taklif kelsa, «Qabul qilaman» tugmasini bosing.", "Davomatni shu yerda kuzating, murabbiyga yozing."],
   bola: ["Darslaring va davomating taqvimda ko‘rinadi.", "Yashil kun — darsda bo‘lgansan.", "Murabbiy yozgan maqsad va natijalar pastda."],
-  ustoz: ["Guruh va dars sanasini tanlang.", "Har bir bola yonida davomatni belgilang.", "«Belgilanganlarni saqlash» tugmasini bosing."],
+  ustoz: ["«Hammasi keldi» tugmasini bosing.", "Kelmagan bolani «Kelmadi» yoki «Sababli» qiling.", "«Saqlash» tugmasini bosing. Ota-ona darhol ko‘radi."],
   homiy: ["«Ehtiyojlarni ko‘rish» orqali guruh tanlang.", "Taklif yuboring, moliya mas’uli shartnoma tuzadi.", "Davomat va natijalarni shu yerda kuzating."],
 };
 export const hints = {
@@ -21,7 +21,7 @@ export const hints = {
 export const actions = {
   apply: "Ariza yubordi", offer: "Joy taklif qildi", accept: "Taklifni qabul qildi",
   other: "Boshqa guruh so‘radi", cancel: "Arizani qaytardi", move: "Ko‘chirishni so‘radi",
-  finish: "Arizani yakunladi", roll: "Davomat belgiladi", progress: "Natija yozdi",
+  finish: "Arizani yakunladi", roll: "Davomat belgiladi", rollFix: "Davomatni tuzatdi", progress: "Natija yozdi",
   bill: "Hisob yaratdi", confirm: "Hisobni tasdiqladi", dispute: "E’tiroz bildirdi",
   resolve: "Hisobni qayta hisobladi", pay: "To‘lovni kiritdi", pledge: "Homiylik taklif qildi",
   contract: "Shartnoma tuzdi", revoke: "Taklifni qaytardi", center: "Markaz qo‘shdi",

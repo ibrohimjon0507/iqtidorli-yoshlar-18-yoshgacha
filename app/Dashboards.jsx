@@ -9,7 +9,6 @@ import {
   Users,
   Heart,
   Download,
-  Check,
 } from "lucide-react";
 import {
   age,
@@ -19,9 +18,9 @@ import {
   regions,
   money,
   active,
-  shut,
 } from "../lib/engine.mjs";
 import { topics } from "../lib/topics.mjs";
+import { Journal, MonthTable, weekday } from "./Journal";
 import { counts, marks } from "../lib/reports.mjs";
 
 function Conversation({ s, a, run, busy }) {
@@ -299,6 +298,17 @@ export function Family({ s, run, busy, self }) {
           sub={g.teacher + " · " + g.days.join(" / ") + " · " + g.time}
         />
       )}
+      {active(a) && (
+        <div className="iq-today">
+          <span>Bugun</span>
+          <b className={"mark" + marks.indexOf(a.roll.find((x) => x.date === today())?.mark)}>
+            {a.roll.find((x) => x.date === today())?.mark ||
+              (g?.days.includes(weekday(today()))
+                ? "Davomat hali belgilanmagan"
+                : "Dars kuni emas")}
+          </b>
+        </div>
+      )}
       {a.progress?.some((n) => n.place) && (
         <div className="iq-medals">
           {a.progress
@@ -432,6 +442,14 @@ export function Coach({ s, run, busy }) {
           </option>
         ))}
       </select>
+      <Journal
+        key={g.id + date}
+        {...{ g, list, date, run, busy }}
+        write={(id) => {
+          P(id);
+          document.getElementById("oila-aloqa")?.scrollIntoView({ behavior: "smooth" });
+        }}
+      />
       <Summary
         values={[
           ["Guruhda", list.length],
@@ -440,66 +458,9 @@ export function Coach({ s, run, busy }) {
           ["Qayd etildi", rows.length],
         ]}
       />
-      <Banner
-        g={g}
-        title={g.name}
-        eyebrow="Murabbiy · Guruh jurnali"
-        sub={g.center + " · " + g.time}
-      />
-      <form
-        key={g.id + date + s.rev}
-        className="box"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          const entries = Array.from(f, ([id, mark]) => ({ id, mark })).filter(
-            (v) => v.mark,
-          );
-          if (entries.length) await run("journal", g.id, { date, entries });
-        }}
-      >
-        <b>
-          {g.days.join(" / ")} · {g.time}
-        </b>
-        {!list.length && <p>Guruhda hozircha faol ishtirokchilar yo‘q.</p>}
-        {list.map((a) => {
-          const current = a.roll.find((x) => x.date === date);
-          return (
-            <div className="line" key={a.id}>
-              <b translate="no">
-                {a.first} {a.last}
-              </b>
-              {current ? (
-                <span className={"tag mark" + marks.indexOf(current.mark)}>
-                  {current.mark}
-                </span>
-              ) : date <= shut(a) || date < a.start ? (
-                <small>Qayd yopiq</small>
-              ) : (
-                <select aria-label={a.first} name={a.id} defaultValue="">
-                  <option value="">Belgilanmagan</option>
-                  {marks.map((m) => (
-                    <option key={m} value={m}>{m}</option>
-                  ))}
-                </select>
-              )}
-            </div>
-          );
-        })}
-        {list.some(
-          (a) =>
-            date > shut(a) &&
-            a.start <= date &&
-            !a.roll.some((x) => x.date === date),
-        ) && (
-          <button disabled={busy} className="blue gap">
-            <Check size={17} />
-            Belgilanganlarni saqlash
-          </button>
-        )}
-      </form>
+      <MonthTable list={list} month={date.slice(0, 7)} />
       {child && (
-        <div className="box">
+        <div className="box" id="oila-aloqa">
           <div className="head">
             <h3>Individual natijalar</h3>
             <select

@@ -26,3 +26,22 @@ test("Coach can mark today in the demo", () => {
   }, true);
   assert.equal(next.apps[0].roll.at(-1).date, today());
 });
+test("Each demo parent sees only their own child; a coach can fix a recent mark", () => {
+  let s = build();
+  for (const a of accounts.filter((x) => x.profile.role === "oila")) {
+    const seen = view(s, user(a.login)).apps;
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].first.toLowerCase() + "-oila", a.login);
+  }
+  assert.ok(accounts.every((a) => a.hash));
+  const send = (date, mark) =>
+    (s = execute(s, user("trener-demo"), { op: "journal", id: s.groups[0].id, rev: s.audit.length, p: { date, entries: [{ id: s.apps[1].id, mark }] } }, true));
+  send(today(), "Qatnashdi");
+  send(today(), "Sababli kelmadi");
+  assert.equal(s.apps[1].roll.filter((x) => x.date === today()).length, 1);
+  assert.equal(s.audit.at(-1).op, "rollFix");
+  assert.throws(() => send(today(), "Sababli kelmadi"));
+  const old = s.apps[1].roll.filter((x) => x.date > s.apps[1].invoice.through)[0].date;
+  if (old < new Date(Date.parse(today()) - 7 * 864e5).toISOString().slice(0, 10))
+    assert.throws(() => send(old, "Bekor qilindi"), /7 kun/);
+});

@@ -39,6 +39,7 @@ else {
       await sql`insert into iq_staff(phone,hash,profile) values(${login},${hash},${sql.json(profile)})
         on conflict(phone) do update set hash=excluded.hash,profile=excluded.profile,version=gen_random_uuid()
         where iq_staff.profile->'demo' is not null and (iq_staff.hash<>excluded.hash or iq_staff.profile<>excluded.profile)`;
+    await sql`delete from iq_staff where profile->'demo' is not null and phone not in ${sql(accounts.map((a) => a.login))}`;
     console.log("[setup] Namuna kabinetlar tayyor");
   } finally {
     await sql.end();

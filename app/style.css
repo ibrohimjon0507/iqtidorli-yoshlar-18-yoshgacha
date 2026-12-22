@@ -2078,3 +2078,19 @@ a.contact:hover {
 .iq-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:20px}
 .iq-quick button{display:flex;gap:10px;align-items:center;justify-content:center;padding:14px}
 [hidden]{display:none!important}
+
+.iq-pupil{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid #dfe8f3}
+.iq-pupil>div:first-child{display:grid;gap:4px;justify-items:start}
+.iq-marks{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.iq-marks button{min-width:92px;min-height:46px;padding:0 14px;border:1px solid #c9d7e8;border-radius:14px;background:#fff}
+.iq-marks button[aria-pressed=true]{border:2px solid currentColor;font-weight:800}
+.iq-warn{min-height:32px;font-size:14px;color:#a33b12}
+.iq-note{padding:10px 14px;border-radius:12px;background:#fff1d6;color:#5b3a00}
+.iq-save.on{position:sticky;bottom:10px;z-index:2;box-shadow:0 8px 26px #112f5426}
+.iq-save{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:16px;padding:12px 16px;border-radius:18px;background:#fff}
+.iq-today{display:flex;gap:14px;align-items:center;margin:14px 0}
+.iq-today b{padding:8px 16px;border-radius:999px;background:#ecf2f9}
+.iq-month td span{display:grid;place-items:center;min-width:28px;height:28px;border-radius:8px}
+.iq-month th,.iq-month td{padding:8px 6px;text-align:center;white-space:nowrap}
+.iq-month th:first-child,.iq-month td:first-child{text-align:left}
+@media(max-width:600px){.iq-marks{width:100%}.iq-marks button{flex:1;min-width:0;padding:0 6px}.iq-save .row{width:100%;flex-wrap:nowrap}.iq-save .blue{flex:1}}
