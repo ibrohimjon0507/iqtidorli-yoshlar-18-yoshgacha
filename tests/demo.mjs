@@ -68,3 +68,32 @@ test("False attendance surfaces: parent objection reaches the admin, not the coa
   assert.throws(() => act("madina-demo", "checkin", s.apps[1].id, {}));
   assert.throws(() => act("madina-demo", "checkin", s.apps[2].id, {}));
 });
+test("Sponsor sees names only with a parent's permission and never contact data", () => {
+  let s = build();
+  const act = (login, op, id, p) => (s = execute(s, user(login), { op, id, p, rev: s.audit.length }, true));
+  const seen = () => view(s, user("homiy-demo")).results[0];
+  assert.equal(seen().rows.filter((x) => x.name).length, 5);
+  assert.deepEqual(seen().contests[0].rows.map((x) => x.place), [1, 2, 3, 4, 5]);
+  act("azizbek-oila", "share", s.apps[0].id, { on: false });
+  const text = JSON.stringify(view(s, user("homiy-demo")));
+  assert.ok(!text.includes("Karimov") && !text.includes("Himoyalangan sayt loyihasini") && !text.includes("+99800000000" + 1 + '"'));
+  assert.equal(seen().rows.length, 5);
+  assert.throws(() => act("homiy-demo", "share", s.apps[0].id, { on: true }));
+  s.apps.pop();
+  assert.equal(seen().rows.length, 3);
+});
+test("Only the group's coach records contests; the site admin sees no children", () => {
+  let s = build();
+  const id = "c-" + crypto.randomUUID();
+  const p = { group: s.groups[0].id, name: "Test", date: today(), places: [{ id: s.apps[1].id, place: 1 }] };
+  for (const who of ["homiy-demo", "superadmin-demo", "azizbek-oila", "sayt-demo"])
+    assert.throws(() => execute(s, user(who), { op: "contest", id, p, rev: s.audit.length }, true));
+  s = execute(s, user("trener-demo"), { op: "contest", id, p, rev: s.audit.length }, true);
+  assert.equal(view(s, user("madina-oila")).contests.find((c) => c.id === id).place, 1);
+  assert.equal(view(s, user("azizbek-oila")).contests.some((c) => c.id === id), false);
+  const site = view(s, user("sayt-demo"));
+  assert.equal(site.apps.length + site.pledges.length + site.tickets.length, 0);
+  assert.ok(!JSON.stringify(site).includes("Karimov"));
+  assert.ok(execute(s, user("sayt-demo"), { op: "area", id: "2", p: { r: 2 }, rev: s.audit.length }, false));
+  assert.throws(() => execute(s, user("sayt-demo"), { op: "settings", p: { hours: 1, remind: 1 }, rev: s.audit.length }, true));
+});

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   BadgeCheck, ChartNoAxesCombined, ChevronRight, Download, FileText, GraduationCap,
-  HandHeart, History, House, MapPinned, MessageSquare, Pencil, Plus, Settings,
+  HandHeart, History, House, MapPinned, Medal, MessageSquare, Pencil, Plus, Settings,
   Trophy, UserPlus, Users,
 } from "lucide-react";
 import { active, free, money, regions, roles } from "../lib/engine.mjs";
@@ -15,12 +15,15 @@ import { DiscoveryEditor } from "./Discoveries";
 import { actions, hints } from "./Guide";
 import People from "./People";
 import { SignInMode } from "./Access";
+import { Results } from "./Results";
+import { Shell } from "./Shell";
 
 const menu = [
   ["", [["umumiy", "Umumiy ko‘rinish", House]]],
   ["Ta’lim", [
     ["togaraklar", "To‘garaklar", GraduationCap],
     ["nazorat", "Davomat", BadgeCheck],
+    ["natijalar", "O‘zlashtirish", Medal],
     ["arizalar", "Arizalar", FileText],
   ]],
   ["Odamlar", [
@@ -38,7 +41,15 @@ const menu = [
     ["tarix", "Amallar tarixi", History],
   ]],
 ];
-const names = Object.fromEntries(menu.flatMap(([, x]) => x.map(([k, v]) => [k, v])));
+// The site administrator looks after public content and sees no personal data.
+const siteMenu = [
+  ["", [["umumiy", "Umumiy ko‘rinish", House]]],
+  ["Sayt", [
+    ["togaraklar", "To‘garaklar", GraduationCap],
+    ["hududlar", "Hududlar", MapPinned],
+    ["kashfiyotlar", "Yutuqlar", Trophy],
+  ]],
+];
 const monthName = ["Yan", "Fev", "Mar", "Apr", "May", "Iyn", "Iyl", "Avg", "Sen", "Okt", "Noy", "Dek"];
 
 export function Switch({ on, busy, label, onClick }) {
@@ -102,6 +113,27 @@ function Attendance({ s }) {
         </div>
       )}
     </section>
+  );
+}
+function SiteHome({ s, go }) {
+  const open = s.groups.filter((g) => !s.disabled.includes(g.id) && s.active.includes(g.r)).length;
+  const drafts = (s.discoveries || []).filter((x) => !x.published).length;
+  return (
+    <>
+      <section className="adm-hero plain">
+        <div>
+          <h3>Sayt mazmuni sizning qo‘lingizda</h3>
+          <p>To‘garaklarni qo‘shing, hududlarni oching va bolalar yutuqlarini e’lon qiling.</p>
+          <a className="blue" href="/" target="_blank" rel="noreferrer">Saytni ko‘rish</a>
+        </div>
+      </section>
+      <dl className="adm-strip">
+        {[["Ochiq to‘garaklar", open], ["Yopiq to‘garaklar", s.groups.length - open], ["Ochiq hududlar", s.active.length], ["Qoralama yutuqlar", drafts]].map(([k, v]) => (
+          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+        ))}
+      </dl>
+      <button className="soft" onClick={() => go("togaraklar")}>To‘garaklarga o‘tish</button>
+    </>
   );
 }
 function Overview({ s, Tab, stamp, waiting }) {
@@ -215,7 +247,7 @@ function Clubs({ s, run, busy }) {
       <div className="adm-clubs">
         {s.groups.map((g) => {
           const on = !s.disabled.includes(g.id);
-          const taken = s.apps.filter((a) => a.group === g.id && active(a)).length;
+          const taken = g.enrolled ?? 0;
           return (
             <article key={g.id}>
               <img src={"/topics/" + g.photo + ".jpg"} alt="" />
@@ -325,20 +357,17 @@ function Requests({ s, xlsx }) {
     </>
   );
 }
-export function Admin({ s, run, busy, open, xlsx, stamp, tab, Tab }) {
+export function Admin({ s, run, busy, open, xlsx, stamp, tab, Tab, site }) {
   const group = (id) => s.groups.find((g) => g.id === id);
   const waiting = {
     xodimlar: s.staff?.filter((x) => x.profile.pending).length || 0,
     nazorat: s.control?.disputes.length || 0,
     murojaatlar: s.tickets.filter((x) => !x.reply).length,
   };
-  const go = (k) => {
-    Tab(k);
-    document.querySelector(".adm")?.scrollIntoView({ block: "start" });
-  };
   const pane = {
-    umumiy: () => <Overview s={s} Tab={go} stamp={stamp} waiting={waiting} />,
+    umumiy: (go) => site ? <SiteHome s={s} go={go} /> : <Overview s={s} Tab={go} stamp={stamp} waiting={waiting} />,
     togaraklar: () => <Clubs s={s} run={run} busy={busy} />,
+    natijalar: () => <Results s={s} />,
     nazorat: () => <Control s={s} run={run} busy={busy} />,
     arizalar: () => <Requests s={s} xlsx={xlsx} />,
     xodimlar: () => <People s={s} run={run} busy={busy} />,
@@ -418,30 +447,8 @@ export function Admin({ s, run, busy, open, xlsx, stamp, tab, Tab }) {
     tarix: () => <section className="adm-panel"><Timeline s={s} stamp={stamp} /></section>,
   };
   return (
-    <div className="adm">
-      <nav aria-label="Admin bo‘limlari">
-        {menu.map(([title, items]) => (
-          <div key={title}>
-            {title && <p>{title}</p>}
-            {items.map(([k, label, Icon]) => (
-              <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>
-                <Icon size={20} />
-                <span>{label}</span>
-                {waiting[k] > 0 && <b>{waiting[k]}</b>}
-              </button>
-            ))}
-          </div>
-        ))}
-      </nav>
-      <section key={tab}>
-        {tab !== "umumiy" && (
-          <header>
-            <h3>{names[tab]}</h3>
-            <p>{hints[tab]}</p>
-          </header>
-        )}
-        {pane[tab]()}
-      </section>
-    </div>
+    <Shell label="Admin bo‘limlari" menu={site ? siteMenu : menu} tab={tab} Tab={Tab} waiting={waiting}>
+      {(now, go) => pane[now](go)}
+    </Shell>
   );
 }

@@ -13,6 +13,7 @@ const jobs = {
   hudud: "Hududiy mas’ul",
   moliya: "Moliya mas’uli",
   panel: "Respublika ofisi",
+  sayt: "Sayt admini",
 };
 const door = (role, demo) =>
   demo ? "demo" : ["oila", "bola", "ustoz", "homiy"].includes(role) ? role : "jamoa";
@@ -151,7 +152,7 @@ function Participant({ s, run, busy, close }) {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         const p = Object.fromEntries(f);
-        if (await run("participant", "staff", { ...p, phone: loginId(p.phone), consent: !!p.consent }))
+        if (await run("participant", "staff", { ...p, phone: loginId(p.phone), consent: !!p.consent, share: !!p.share }))
           close();
       }}
     >
@@ -197,6 +198,10 @@ function Participant({ s, run, busy, close }) {
       <label className="iq-check">
         <input type="checkbox" name="consent" required />
         Ota-ona yoki vakil roziligi olingan
+      </label>
+      <label className="iq-check">
+        <input type="checkbox" name="share" />
+        Homiyga bolaning ismi va natijasini ko‘rsatishga ham rozi
       </label>
       <button className="blue" disabled={busy}>Qo‘shish va login berish</button>
     </form>

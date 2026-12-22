@@ -3,13 +3,14 @@ const steps = {
   oila: ["To‘garak tanlang va ariza yuboring.", "Taklif kelsa, «Qabul qilaman» tugmasini bosing.", "Davomatni kuzating, xato ko‘rsangiz xabar bering."],
   bola: ["Darsda trener ko‘rsatgan kodni yoz.", "Davomating taqvimda ko‘rinadi, yashil kun — darsda bo‘lgansan.", "Murabbiy yozgan maqsad va natijalar pastda."],
   ustoz: ["Telefoni bor bola kod yozadi, telefoni yo‘q bola sizning telefoningizda PIN yozadi.", "Qolganlarni o‘zingiz belgilang: «Keldi», «Kelmadi» yoki «Sababli».", "«Saqlash» tugmasini bosing. Ota-ona darhol ko‘radi."],
-  homiy: ["«Ehtiyojlarni ko‘rish» orqali guruh tanlang.", "Taklif yuboring, moliya mas’uli shartnoma tuzadi.", "Davomat va natijalarni shu yerda kuzating."],
+  homiy: ["Yordam bermoqchi bo‘lgan guruhni tanlang.", "Taklif yuboring, moliya mas’uli shartnoma tuzadi.", "Davomat va natijalarni shu yerda kuzating."],
 };
 export const hints = {
   umumiy: "Loyihaning hozirgi holati bir qarashda.",
   togaraklar: "Yangi to‘garak qo‘shing, uni ochiq yoki yopiq qiling.",
   xodimlar: "Odamni qo‘shing, login va parol o‘zi yaratiladi.",
   nazorat: "Davomatni faqat trener belgilaydi, siz ko‘rasiz va farqlarni tekshirasiz.",
+  natijalar: "Har bolaning darajasi, davomati va musobaqadagi o‘rni.",
   arizalar: "Kelgan arizalarni qidiring va yuklab oling.",
   tahlil: "Hudud, guruh va oy bo‘yicha hisobot.",
   hududlar: "Yoqilgan viloyat saytda ko‘rinadi.",
@@ -22,7 +23,7 @@ export const hints = {
 export const actions = {
   apply: "Ariza yubordi", offer: "Joy taklif qildi", accept: "Taklifni qabul qildi",
   other: "Boshqa guruh so‘radi", cancel: "Arizani qaytardi", move: "Ko‘chirishni so‘radi",
-  finish: "Arizani yakunladi", roll: "Davomat belgiladi", rollFix: "Davomatni tuzatdi", checkin: "Dars kodini kiritdi", checkpin: "Bola PIN-kodini qabul qildi", newPin: "Bolaga yangi PIN oldi", attest: "Davomat haqida xabar berdi", judge: "Davomat farqini ko‘rib chiqdi", participant: "Ishtirokchi qo‘shdi", resetPass: "Yangi parol berdi", register: "Ro‘yxatdan o‘tdi", registration: "Ro‘yxatdan o‘tishni ochdi yoki yopdi", approvePerson: "Trenerni tasdiqladi", progress: "Natija yozdi",
+  finish: "Arizani yakunladi", roll: "Davomat belgiladi", rollFix: "Davomatni tuzatdi", checkin: "Dars kodini kiritdi", checkpin: "Bola PIN-kodini qabul qildi", newPin: "Bolaga yangi PIN oldi", attest: "Davomat haqida xabar berdi", judge: "Davomat farqini ko‘rib chiqdi", participant: "Ishtirokchi qo‘shdi", resetPass: "Yangi parol berdi", register: "Ro‘yxatdan o‘tdi", registration: "Ro‘yxatdan o‘tishni ochdi yoki yopdi", approvePerson: "Trenerni tasdiqladi", progress: "Bolani baholadi", contest: "Musobaqa natijasini kiritdi", dropContest: "Musobaqani o‘chirdi", share: "Homiyga ko‘rsatish ruxsatini o‘zgartirdi",
   bill: "Hisob yaratdi", confirm: "Hisobni tasdiqladi", dispute: "E’tiroz bildirdi",
   resolve: "Hisobni qayta hisobladi", pay: "To‘lovni kiritdi", pledge: "Homiylik taklif qildi",
   contract: "Shartnoma tuzdi", revoke: "Taklifni qaytardi", center: "Markaz qo‘shdi",

@@ -48,7 +48,7 @@ export function AvatarEditor({ s, run, busy, title }) {
         aria-label="Profil rasmini tanlash"
         onClick={() => input.current.click()}
       >
-        <Avatar user={s.user} size={s.user?.role === "admin" ? 60 : 84} />
+        <Avatar user={s.user} size={60} />
         <i><Camera size={17} /></i>
       </button>
       <div>

@@ -18,14 +18,14 @@ import {
   regions,
   money,
   active,
-  shut,
 } from "../lib/engine.mjs";
 import { topics } from "../lib/topics.mjs";
-import { Attest, CheckIn, Desk, Pin, ViewOnly } from "./Control";
-import { Journal, MonthTable, weekday } from "./Journal";
-import { counts, marks } from "../lib/reports.mjs";
+import { Attest, CheckIn, Pin, ViewOnly } from "./Control";
+import { weekday } from "./Journal";
+import { Level } from "./Results";
+import { counts, levels, marks } from "../lib/reports.mjs";
 
-function Conversation({ s, a, run, busy }) {
+export function Conversation({ s, a, run, busy }) {
   const [limit, L] = useState(5);
   const items = (s.messages || []).filter(
     (m) => m.id === a.id && m.group === a.group,
@@ -194,7 +194,7 @@ function Trend({ x, month }) {
   );
 }
 
-function Summary({ values }) {
+export function Summary({ values }) {
   return (
     <div className="summaries">
       {values.map(([label, x]) => (
@@ -214,12 +214,13 @@ function Progress({ a }) {
         .reverse()
         .map((x, i) => (
           <div className="lesson-note" key={i}>
-            <small>{x.date} · Murabbiy qaydi</small>
+            <small>{x.date.split("-").reverse().join(".")}, murabbiy qaydi</small>
+            {x.level && <Level value={x.level} />}
             <p>
               <b>Ko‘nikma</b> {x.skill}
             </p>
             <p>
-              <b>Uch oylik maqsad</b> {x.goal}
+              <b>Maqsad</b> {x.goal}
             </p>
             {x.result && (
               <p>
@@ -248,14 +249,18 @@ function Month({ month, set }) {
     </label>
   );
 }
-export function Family({ s, run, busy, self }) {
-  const [id, setId] = useState(""),
+export function Family({ s, run, busy, self, part, id: chosen, setId: choose }) {
+  const [own, setOwn] = useState(""),
     [month, setMonth] = useState(monthNow);
+  const id = chosen ?? own,
+    setId = choose ?? setOwn;
+  // Without a part (the child's own page) every section is shown.
+  const on = (x) => !part || part === x;
   const a = s.apps.find((x) => x.id === id) || s.apps[0];
   if (!a)
     return (
       <>
-        <Courses s={s} />
+        {(!part || ["umumiy", "kurslar"].includes(part)) && <Courses s={s} />}
         <div className="box">
           {self
             ? "Yo‘llanma berilgach, davomating shu yerda ko‘rinadi."
@@ -264,6 +269,10 @@ export function Family({ s, run, busy, self }) {
       </>
     );
   const g = s.groups.find((x) => x.id === a.group);
+  const medals = [
+    ...(s.contests || []).filter((c) => c.app === a.id),
+    ...(a.progress || []).filter((n) => n.place).map((n) => ({ place: n.place, name: n.contest })).reverse(),
+  ];
   const roll = [...(a.previous || []), a]
     .flatMap((x) => x.roll || [])
     .filter((x) => x.date.startsWith(month));
@@ -272,14 +281,14 @@ export function Family({ s, run, busy, self }) {
   const offset = (new Date(y, m - 1, 1).getDay() + 6) % 7;
   return (
     <section className="dash">
-      <div className="head">
+      {on("davomat") && <div className="head">
         <h3>
           <CalendarDays />
           {self ? "Mening davomatim" : "Farzandimning davomati"}
         </h3>
         <Month month={month} set={setMonth} />
-      </div>
-      <div className="row">
+      </div>}
+      {(s.apps.length > 1 || !part) && <div className="row">
         {s.apps.map((x) => (
           <button
             key={x.id}
@@ -291,8 +300,8 @@ export function Family({ s, run, busy, self }) {
             {x.first} {x.last} · {x.club}
           </button>
         ))}
-      </div>
-      {g && (
+      </div>}
+      {on("umumiy") && g && (
         <Banner
           g={g}
           eyebrow={a.status}
@@ -301,8 +310,8 @@ export function Family({ s, run, busy, self }) {
         />
       )}
       {self && active(a) && <CheckIn a={a} run={run} busy={busy} />}
-      {active(a) && <Pin s={s} a={a} run={run} busy={busy} self={self} />}
-      {active(a) && (
+      {on("umumiy") && active(a) && <Pin s={s} a={a} run={run} busy={busy} self={self} />}
+      {on("umumiy") && active(a) && (
         <div className="iq-today">
           <span>Bugun</span>
           <b className={"mark" + marks.indexOf(a.roll.find((x) => x.date === today())?.mark)}>
@@ -313,21 +322,19 @@ export function Family({ s, run, busy, self }) {
           </b>
         </div>
       )}
-      {a.progress?.some((n) => n.place) && (
+      {on("natija") && medals.length > 0 && (
         <div className="iq-medals">
-          {a.progress
-            .filter((n) => n.place)
-            .slice()
-            .reverse()
-            .map((n, i) => (
-              <div key={i}>
-                <Trophy />
-                <strong>{n.place}-o‘rin</strong>
-                <span translate="no">{n.contest}</span>
-              </div>
-            ))}
+          {medals.map((n, i) => (
+            <div key={i}>
+              <Trophy />
+              <strong>{n.place}-o‘rin</strong>
+              <span translate="no">{n.name}</span>
+              {n.total && <small>{n.total} qatnashchi ichida</small>}
+            </div>
+          ))}
         </div>
       )}
+      {on("davomat") && <>
       <Summary
         values={[
           ["Qatnashdi", stats.present],
@@ -396,164 +403,58 @@ export function Family({ s, run, busy, self }) {
           )}
         </div>
       </div>
-      {!self && active(a) && <Attest a={a} run={run} busy={busy} />}
-      <Progress a={a} />
-      {!self && g && active(a) && <Conversation key={a.id} {...{ s, a, busy, run }} />}
-      {!self && <Courses s={s} a={a} />}
+      </>}
+      {!self && on("umumiy") && active(a) && <Attest a={a} run={run} busy={busy} />}
+      {on("natija") && <Progress a={a} />}
+      {part === "natija" && !a.progress?.length && !medals.length && (
+        <p className="adm-panel">Trener baholagach, natijalar shu yerda ko‘rinadi.</p>
+      )}
+      {!self && on("aloqa") && g && active(a) && <Conversation key={a.id} {...{ s, a, busy, run }} />}
+      {!self && on("kurslar") && <Courses s={s} a={a} />}
     </section>
   );
 }
 
-export function Coach({ s, run, busy }) {
-  const [group, G] = useState(""),
-    [date, D] = useState(today),
-    [person, P] = useState(""),
-    [pad, desk] = useState(false);
-  const options = s.groups.filter(
-    (g) =>
-      s.apps.some((a) => a.group === g.id && active(a)) ||
-      s.assigned?.includes(g.id),
-  );
-  const g = options.find((g) => g.id === group) || options[0];
-  if (!g) return <p className="box">Sizga hali guruh biriktirilmagan.</p>;
-  const list = s.apps.filter((a) => a.group === g.id && active(a));
-  const child = list.find((a) => a.id === person) || list[0];
-  const back = list.flatMap((a) => a.roll.filter((x) => x.back && x.date > shut(a)).map((x) => [a, x]));
-  const rows = list
-    .map((a) => a.roll.find((x) => x.date === date))
-    .filter(Boolean);
-  const stats = counts(rows);
+export function ProgressForm({ a, picker, run, busy }) {
   return (
-    <section className="dash">
+    <div className="adm-panel" id="baho">
       <div className="head">
-        <h3>
-          <Users />
-          Guruh jurnali
-        </h3>
-        <input
-          aria-label="Dars sanasi"
-          type="date"
-          max={today()}
-          value={date}
-          onChange={(e) => D(e.target.value || today())}
-        />
+        <h3>Bolani baholash</h3>
+        {picker}
       </div>
-      <select
-        aria-label="Guruh"
-        value={g.id}
-        onChange={(e) => G(e.target.value)}
-      >
-        {options.map((x) => (
-          <option key={x.id} value={x.id}>
-            {x.name} · {x.center} · {x.time}
-          </option>
-        ))}
-      </select>
-      {back.length > 0 && (
-        <div className="iq-note" role="status">
-          <b>Administrator qayta tekshirishni so‘radi:</b>
-          {back.map(([a, x]) => (
-            <button type="button" className="text" key={a.id + x.date} onClick={() => D(x.date)}>
-              <span translate="no">{a.first} {a.last}</span>, {x.date.split("-").reverse().join(".")}
-            </button>
-          ))}
-        </div>
-      )}
-      {date === today() && s.codes?.[g.id] && (
-        <div className="iq-ways">
-          <div>
-            <b>Telefoni bor bolalar</b>
-            <p>Shu kodni o‘z kabinetida yozadi.</p>
-            <strong translate="no">{s.codes[g.id]}</strong>
-          </div>
-          <div>
-            <b>Telefoni yo‘q bolalar</b>
-            <p>Navbat bilan sizning telefoningizda PIN yozadi.</p>
-            <button type="button" className="lime" onClick={() => desk(!pad)}>
-              {pad ? "Oynani yopish" : "PIN oynasini ochish"}
-            </button>
-          </div>
-        </div>
-      )}
-      {pad && date === today() && <Desk list={list} run={run} busy={busy} close={() => desk(false)} />}
-      <Journal
-        key={g.id + date}
-        {...{ g, list, date, run, busy }}
-        write={(id) => {
-          P(id);
-          document.getElementById("oila-aloqa")?.scrollIntoView({ behavior: "smooth" });
+      <form
+        className="signin"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          if (await run("progress", a.id, Object.fromEntries(new FormData(form)))) form.reset();
         }}
-      />
-      <Summary
-        values={[
-          ["Guruhda", list.length],
-          ["Qatnashdi", stats.present],
-          ["Kelmagan", stats.absent + stats.excused],
-          ["Qayd etildi", rows.length],
-        ]}
-      />
-      <MonthTable list={list} month={date.slice(0, 7)} />
-      {child && (
-        <div className="box" id="oila-aloqa">
-          <div className="head">
-            <h3>Individual natijalar</h3>
-            <select
-              translate="no"
-              value={child.id}
-              onChange={(e) => P(e.target.value)}
-            >
-              {list.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.first} {x.last}
-                </option>
-              ))}
-            </select>
-          </div>
-          <Conversation key={child.id} s={s} a={child} busy={busy} run={run} />
-          <form
-            className="signin"
-            key={child.id}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const form = e.currentTarget;
-              if (
-                await run(
-                  "progress",
-                  child.id,
-                  Object.fromEntries(new FormData(form)),
-                )
-              )
-                form.reset();
-            }}
-          >
-            <label>
-              Boshlang‘ich ko‘nikma
-              <input name="skill" maxLength={400} required />
+      >
+        <fieldset className="lvl-pick">
+          <legend>O‘zlashtirish darajasi</legend>
+          {levels.map((x, i) => (
+            <label key={x}>
+              <input type="radio" name="level" value={i + 1} required />
+              <span><b>{i + 1}</b> {x}</span>
             </label>
-            <label>
-              Uch oylik maqsad
-              <input name="goal" maxLength={400} required />
-            </label>
-            <label>
-              Erishilgan natija (ixtiyoriy)
-              <input name="result" maxLength={400} />
-            </label>
-            <label>
-              Musobaqa nomi (ixtiyoriy)
-              <input name="contest" maxLength={120} />
-            </label>
-            <label>
-              Musobaqada egallagan o‘rni
-              <input type="number" min="1" max="9999" name="place" />
-            </label>
-            <button disabled={busy} className="blue">
-              Oilaga qayd qo‘shish
-            </button>
-          </form>
-          <Progress a={child} />
-        </div>
-      )}
-    </section>
+          ))}
+        </fieldset>
+        <label>
+          Nimani o‘rgandi
+          <input name="skill" maxLength={400} required />
+        </label>
+        <label>
+          Keyingi maqsad
+          <input name="goal" maxLength={400} required />
+        </label>
+        <label>
+          Erishilgan natija (ixtiyoriy)
+          <input name="result" maxLength={400} />
+        </label>
+        <button disabled={busy} className="blue">Bahoni saqlash</button>
+      </form>
+      <Progress a={a} />
+    </div>
   );
 }
 
@@ -706,7 +607,7 @@ export function Reports({ s, sponsor = false, xlsx }) {
         <>
           <p>
             {sponsor
-              ? "Natijalar shartnoma tasdiqlangan kundan boshlab butun guruh bo‘yicha beriladi. Besh kishidan kam qatnashuvchi qayd etilgan oylar yashiriladi."
+              ? "Bu yerda guruhning umumiy raqamlari. Bolalarning natijasi «O‘zlashtirish» bo‘limida."
               : "Oy filtri davomatga tegishli. Shartnoma va to‘lovlar barcha davr uchun hisoblanadi."}
           </p>
           <div className="dashsplit">

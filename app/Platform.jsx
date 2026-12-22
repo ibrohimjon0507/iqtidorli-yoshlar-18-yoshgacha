@@ -51,7 +51,7 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarEditor } from "./Avatar";
 import { Guide, DemoBar } from "./Guide";
-import { Login, KidAccess, OwnPassword, kinds } from "./Access";
+import { Login, OwnPassword, kinds } from "./Access";
 import {
   regions,
   dirs,
@@ -82,8 +82,9 @@ import { translate, langs } from "../lib/i18n.mjs";
 import { topics, descriptions } from "../lib/topics.mjs";
 import { CatalogEditor } from "./CatalogEditor";
 import { Discoveries, DiscoveryEditor } from "./Discoveries";
-import { Family, Coach, Reports } from "./Dashboards";
+import { Family, Reports } from "./Dashboards";
 import { Admin } from "./Admin";
+import { CoachPanel, ParentPanel, SponsorPanel } from "./Panels";
 import { Register } from "./Register";
 import { Control } from "./Control";
 import Splash from "./Splash";
@@ -1756,25 +1757,8 @@ export default function Platform() {
         (["markaz", "ustoz"].includes(role) && active(x)) ||
         (role === "moliya" && x.invoice),
     );
-    return (
+    const applications = (
       <>
-        <DemoBar s={s} busy={busy} run={run} />
-        <section className={role === "admin" ? "cab-top slim" : "cab-top"}>
-          <AvatarEditor s={s} busy={busy} run={run} title={<h2>{role === "oila" ? "Ota-ona" : role === "ustoz" ? "Trener-murabbiy" : role === "admin" && s.demo ? "Super admin" : roles[role]} kabineti</h2>} />
-          <button className="soft" onClick={() => run("logout")}>
-            Chiqish <LogOut />
-          </button>
-        </section>
-        <Guide role={role} />
-        {role === "oila" && <Family s={s} busy={busy} run={run} />}
-        {role === "bola" && <Family s={s} busy={busy} run={run} self />}
-        {role === "oila" && <KidAccess s={s} busy={busy} run={run} />}
-        {role === "ustoz" && <Coach s={s} run={run} busy={busy} />}
-        {(role === "homiy" || (role === "oila" && s.pledges.length > 0)) && (
-          <Reports s={s} sponsor />
-        )}
-        {role === "panel" && <Reports s={s} xlsx={xlsx} />}
-        {role === "panel" && <Control s={s} run={run} busy={busy} />}
         {["oila", "ish"].includes(role) && (
           <div className="row">
             <button className="blue" onClick={() => apply()}>
@@ -1801,6 +1785,31 @@ export default function Platform() {
             )}
           </>
         )}
+      </>
+    );
+    const pledges = (
+      <>
+        {["homiy", "moliya", "oila"].includes(role) && (
+          <>
+            {s.pledges.map((x) => (
+              <div className="card" key={x.id}>
+                {x.id} · {get(x.group)?.name} · {money(x.amount)} × {x.months}{" "}
+                oy{" "}
+                <p>
+                  {x.contract ? "Shartnoma № " + x.contract : "Kelishilmoqda"}
+                </p>
+                {!x.contract &&
+                  (role === "moliya"
+                    ? open("contract", "Shartnoma tuzish", x)
+                    : act("revoke", "Taklifni qaytarish", x))}
+              </div>
+            ))}
+          </>
+        )}
+      </>
+    );
+    const extra = (
+      <>
         {["oila", "ish", "panel"].includes(role) &&
           s.tickets.map((x) => (
             <div className="card" key={x.id}>
@@ -1817,25 +1826,41 @@ export default function Platform() {
               )}
             </div>
           ))}
-        {["homiy", "moliya", "oila"].includes(role) && (
-          <>
-            {role === "homiy" &&
-              link("hamkorlik", "Ehtiyojlarni ko‘rish", "blue")}
-            {s.pledges.map((x) => (
-              <div className="card" key={x.id}>
-                {x.id} · {get(x.group)?.name} · {money(x.amount)} × {x.months}{" "}
-                oy{" "}
-                <p>
-                  {x.contract ? "Shartnoma № " + x.contract : "Kelishilmoqda"}
-                </p>
-                {!x.contract &&
-                  (role === "moliya"
-                    ? open("contract", "Shartnoma tuzish", x)
-                    : act("revoke", "Taklifni qaytarish", x))}
-              </div>
-            ))}
-          </>
-        )}
+        {pledges}
+      </>
+    );
+    const frame = { s, run, busy, tab, Tab };
+    const panels = {
+      admin: () => <Admin {...frame} {...{ open, xlsx, stamp }} />,
+      sayt: () => <Admin {...frame} {...{ open, xlsx, stamp }} site />,
+      ustoz: () => <CoachPanel {...frame} />,
+      homiy: () => <SponsorPanel {...frame} link={link} pledges={pledges} />,
+      oila: () => <ParentPanel {...frame} applications={applications} extra={extra} />,
+    };
+    const titles = {
+      admin: "Super admin paneli",
+      sayt: "Sayt admini paneli",
+      ustoz: "Trener paneli",
+      homiy: "Homiy paneli",
+      oila: "Ota-ona paneli",
+    };
+    return (
+      <>
+        <DemoBar s={s} busy={busy} run={run} />
+        <section className={panels[role] ? "cab-top slim" : "cab-top"}>
+          <AvatarEditor s={s} busy={busy} run={run} title={<h2>{titles[role] || roles[role] + " kabineti"}</h2>} />
+          <button className="soft" onClick={() => run("logout")}>
+            Chiqish <LogOut />
+          </button>
+        </section>
+        {panels[role] ? panels[role]() : (
+        <>
+        <Guide role={role} />
+        {role === "bola" && <Family s={s} busy={busy} run={run} self />}
+        {role === "panel" && <Reports s={s} xlsx={xlsx} />}
+        {role === "panel" && <Control s={s} run={run} busy={busy} />}
+        {applications}
+        {extra}
         {role === "hudud" && (
           <>
             <h3>Markazlar tekshiruvi</h3>
@@ -1903,8 +1928,9 @@ export default function Platform() {
             </div>
           </>
         )}
-        {role === "admin" && <Admin {...{ s, run, busy, open, xlsx, stamp, tab, Tab }} />}
         <OwnPassword s={s} busy={busy} run={run} />
+        </>
+        )}
       </>
     );
   }
