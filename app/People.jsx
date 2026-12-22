@@ -25,7 +25,7 @@ function Issued({ s }) {
       <h3>
         <KeyRound /> Tayyor! Endi yuboring
       </h3>
-      <p>Parol faqat hozir ko‘rinadi. Nusxalab, egasiga yuboring.</p>
+      <p>Nusxalab, egasiga yuboring. Keyin «Hamma login va parollar» sahifasidan ham topasiz.</p>
       {s.issued.map((x) => {
         const link = location.origin + "/kirish/" + door(x.role, s.demo);
         const message =

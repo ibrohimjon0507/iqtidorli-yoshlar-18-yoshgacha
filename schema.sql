@@ -9,3 +9,4 @@ COMMIT;
 CREATE TABLE IF NOT EXISTS iq_links (id text PRIMARY KEY, phone_key text NOT NULL, chat_key text UNIQUE, expires timestamptz NOT NULL);
 CREATE TABLE IF NOT EXISTS iq_demo (id int PRIMARY KEY CHECK(id=1), day text NOT NULL, data jsonb NOT NULL);
 CREATE TABLE IF NOT EXISTS iq_avatars (login text PRIMARY KEY, image text NOT NULL);
+CREATE TABLE IF NOT EXISTS iq_issued (login text PRIMARY KEY, sealed text NOT NULL, at timestamptz NOT NULL DEFAULT now());

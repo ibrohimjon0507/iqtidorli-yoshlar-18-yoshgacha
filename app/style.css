@@ -2307,3 +2307,12 @@ a.adm-add{display:inline-flex}
 .contests{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}.contests>article{max-width:560px}
 .adm-date{white-space:nowrap}.adm .dash .adm-date input{width:auto;flex:0 1 260px}
 .adm .dash>.adm-add{justify-self:start}
+
+.vault>header{display:flex;gap:20px;align-items:flex-start;justify-content:space-between;margin-bottom:22px}.vault h2{margin:0}.vault>header p{max-width:62ch;margin:8px 0 0;color:#4c6382}
+.vault>section{margin-top:32px}.vault h3{display:flex;gap:10px;align-items:center;margin:0 0 6px;font-size:22px}
+.vault h3 b{display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:14px;background:#dcf57d;font-size:15px}
+.vault article{display:grid;grid-template-columns:42px minmax(180px,1fr) minmax(190px,auto) auto;gap:8px 20px;align-items:center;padding:13px 0;border-top:1px solid #dbe5f2}
+.vault article>div{display:grid;justify-items:start;gap:3px}.vault code{font-size:15px;color:#4c6382}.vault .secret{padding:8px 13px;border-radius:11px;background:#ecf2f9;color:#112f54;font-size:17px;font-weight:700}
+.vault small{color:#4c6382}.vault article .soft{min-height:42px;padding:0 14px}.adm-vault{margin:0 0 16px}.adm-vault a{display:inline-flex}
+@media(max-width:767px){.vault>header{flex-direction:column}.vault article{grid-template-columns:42px minmax(0,1fr)}.vault article>div:nth-child(3),.vault article .row{grid-column:2}}
+@media print{.vault{display:none}}

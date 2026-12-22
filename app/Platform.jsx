@@ -84,6 +84,7 @@ import { CatalogEditor } from "./CatalogEditor";
 import { Discoveries, DiscoveryEditor } from "./Discoveries";
 import { Family, Reports } from "./Dashboards";
 import { Admin } from "./Admin";
+import { Vault } from "./Vault";
 import { CoachPanel, ParentPanel, SponsorPanel } from "./Panels";
 import { Register } from "./Register";
 import { Control } from "./Control";
@@ -1831,7 +1832,7 @@ export default function Platform() {
     );
     const frame = { s, run, busy, tab, Tab };
     const panels = {
-      admin: () => <Admin {...frame} {...{ open, xlsx, stamp }} />,
+      admin: () => <Admin {...frame} {...{ open, xlsx, stamp, link }} />,
       sayt: () => <Admin {...frame} {...{ open, xlsx, stamp }} site />,
       ustoz: () => <CoachPanel {...frame} />,
       homiy: () => <SponsorPanel {...frame} link={link} pledges={pledges} />,
@@ -2159,6 +2160,8 @@ export default function Platform() {
         return subject(topics.find((t) => t.slug === id));
       case "guruh":
         return detail(get(id));
+      case "riz":
+        return <Vault s={s} request={request} link={link} />;
       case "royxat":
         return (
           <Register {...{ s, run, busy, go, link, otp, Otp, pin, Pin }} kind={id || ""} key={id || "who"} />

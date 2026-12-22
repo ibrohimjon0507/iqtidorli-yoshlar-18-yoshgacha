@@ -1,6 +1,7 @@
 import { LIMIT, readAvatar, saveAvatar } from "../../lib/avatar.mjs";
 import { register } from "../../lib/register.mjs";
-import { people } from "../../lib/people.mjs";
+import { people, secret } from "../../lib/people.mjs";
+import { demoKeys, listVault, unlock } from "../../lib/vault.mjs";
 import { kid, ownPassword } from "../../lib/staff.mjs";
 import * as demo from "../../lib/demo.mjs";
 import { NextResponse } from "next/server";
@@ -27,6 +28,12 @@ const flags = () => ({
   version: process.env.IQ_CONSENT_VERSION || "",
 });
 const personnel = ["invite", "removeStaff", "resetPass", "participant", "approvePerson"];
+// Returns the opened list; "demoKeys" re-reads it for an already opened page.
+async function vault(tx, s, user, { op, p }) {
+  await unlock(tx, s, user, p);
+  if (op === "demoKeys") await demoKeys(tx, s, user, secret);
+  return listVault(tx, user);
+}
 const scope = (user) => (user.demo ? "demo|" : "");
 async function verifyCode(tx, s, user, { id, p }) {
   if (!(await limit(tx, "code" + user.actor, 6, 600)))
@@ -51,7 +58,7 @@ const codes = (user, out) =>
 // Demo accounts work only with iq_demo and never reach the code below.
 async function sample(tx, user, { op, id, p, rev }) {
   let s = expire(await demo.load(tx));
-  let issued;
+  let issued, keys;
   if (op !== "read") {
     try {
       if (["signin", "password", "child", "childOff"].includes(op))
@@ -62,6 +69,7 @@ async function sample(tx, user, { op, id, p, rev }) {
         s = demo.build();
         await demo.restore(tx, true);
       } else if (op === "avatar") await saveAvatar(tx, user.login, p.image);
+      else if (["vault", "demoKeys"].includes(op)) keys = await vault(tx, s, user, { op, p });
       else if (personnel.includes(op))
         issued = await people(tx, s, user, { op, p }, demo.flags);
       else s = execute(s, user, { op, id, p, rev }, true);
@@ -76,6 +84,7 @@ async function sample(tx, user, { op, id, p, rev }) {
   const out = { ...view(s, user), ...demo.flags };
   out.user = { ...out.user, name: user.name, password: true, avatar: await readAvatar(tx, user.login) };
   out.issued = issued;
+  out.vault = keys;
   if (user.role === "ustoz") out.codes = codes(user, out);
   if (["oila", "bola"].includes(user.role)) out.pins = pins(user, s, out);
   if (["admin", "oila"].includes(user.role)) {
@@ -163,7 +172,7 @@ export async function POST(req) {
         ? await tx`select data from iq_records where id=1 for update`
         : await tx`select data from iq_records where id=1`;
       let s = expire(record?.data || initial());
-      let issued;
+      let issued, keys;
       if (write) {
         try {
           if (
@@ -178,6 +187,8 @@ export async function POST(req) {
               open: intake(),
               version: process.env.IQ_CONSENT_VERSION,
             });
+          else if (["vault", "demoKeys"].includes(cmd.op))
+            keys = await vault(tx, s, user, cmd);
           else if (cmd.op === "avatar")
             await saveAvatar(tx, user.login, cmd.p.image);
           else if (["child", "childOff"].includes(cmd.op))
@@ -206,7 +217,7 @@ export async function POST(req) {
         user?.role === "admin"
           ? await tx`select phone,profile from iq_staff where profile->'demo' is null order by phone`
           : undefined;
-      const out = { ...view(s, user), ...flags(), staff, issued };
+      const out = { ...view(s, user), ...flags(), staff, issued, vault: keys };
       if (user) {
         out.user.name = user.name;
         out.user.avatar = await readAvatar(tx, user.login);

@@ -357,7 +357,7 @@ function Requests({ s, xlsx }) {
     </>
   );
 }
-export function Admin({ s, run, busy, open, xlsx, stamp, tab, Tab, site }) {
+export function Admin({ s, run, busy, open, xlsx, stamp, tab, Tab, site, link }) {
   const group = (id) => s.groups.find((g) => g.id === id);
   const waiting = {
     xodimlar: s.staff?.filter((x) => x.profile.pending).length || 0,
@@ -370,7 +370,12 @@ export function Admin({ s, run, busy, open, xlsx, stamp, tab, Tab, site }) {
     natijalar: () => <Results s={s} />,
     nazorat: () => <Control s={s} run={run} busy={busy} />,
     arizalar: () => <Requests s={s} xlsx={xlsx} />,
-    xodimlar: () => <People s={s} run={run} busy={busy} />,
+    xodimlar: () => (
+      <>
+        <p className="adm-vault">{link("riz", "Hamma login va parollar", "soft")}</p>
+        <People s={s} run={run} busy={busy} />
+      </>
+    ),
     tahlil: () => <Reports s={s} xlsx={xlsx} />,
     kashfiyotlar: () => <DiscoveryEditor groups={s.groups} items={s.discoveries} run={run} busy={busy} />,
     hududlar: () => (
