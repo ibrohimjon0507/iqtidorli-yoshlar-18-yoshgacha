@@ -23,6 +23,7 @@ import { topics } from "../lib/topics.mjs";
 import { Attest, CheckIn, Pin, ViewOnly } from "./Control";
 import { weekday } from "./Journal";
 import { Level } from "./Results";
+import { Schedule } from "./Schedule";
 import { counts, levels, marks } from "../lib/reports.mjs";
 
 export function Conversation({ s, a, run, busy }) {
@@ -309,7 +310,8 @@ export function Family({ s, run, busy, self, part, id: chosen, setId: choose }) 
           sub={g.teacher + " · " + g.days.join(" / ") + " · " + g.time}
         />
       )}
-      {self && active(a) && <CheckIn a={a} run={run} busy={busy} />}
+      {self && on("umumiy") && active(a) && <CheckIn a={a} run={run} busy={busy} />}
+      {on("umumiy") && active(a) && g && <Schedule groups={[g]} />}
       {on("umumiy") && active(a) && <Pin s={s} a={a} run={run} busy={busy} self={self} />}
       {on("umumiy") && active(a) && (
         <div className="iq-today">

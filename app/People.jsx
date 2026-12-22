@@ -210,7 +210,8 @@ function Participant({ s, run, busy, close }) {
 export default function People({ s, run, busy }) {
   const [form, open] = useState(""),
     [role, only] = useState(""),
-    [q, find] = useState("");
+    [q, find] = useState(""),
+    [more, show] = useState(30);
   const Form = { person: Person, kid: Participant }[form];
   const nameOf = (x) =>
     x.profile.name || x.profile.child?.split("|").slice(0, 2).join(" ") || roles[x.profile.role];
@@ -287,7 +288,7 @@ export default function People({ s, run, busy }) {
         </select>
       </div>
       <div className="adm-panel adm-list">
-      {list.map((x) => (
+      {list.slice(0, more).map((x) => (
         <div className="iq-person" key={x.phone}>
           <Avatar user={{ name: nameOf(x) }} size={42} />
           <div>
@@ -327,6 +328,9 @@ export default function People({ s, run, busy }) {
         </div>
       ))}
       {!list.length && <p>Hech kim topilmadi.</p>}
+      {list.length > more && (
+        <button className="text" onClick={() => show(more + 50)}>Yana ko‘rsatish ({list.length - more})</button>
+      )}
       </div>
     </>
   );

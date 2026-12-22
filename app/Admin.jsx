@@ -15,6 +15,7 @@ import { DiscoveryEditor } from "./Discoveries";
 import { actions, hints } from "./Guide";
 import People from "./People";
 import { SignInMode } from "./Access";
+import { DemoSwitch } from "./Visit";
 import { Results } from "./Results";
 import { Shell } from "./Shell";
 
@@ -440,6 +441,7 @@ export function Admin({ s, run, busy, open, xlsx, stamp, tab, Tab, site, link })
       <div className="adm-stack">
         <RegisterMode s={s} run={run} busy={busy} />
         <SignInMode s={s} busy={busy} run={run} />
+        <DemoSwitch s={s} busy={busy} run={run} />
         <div className="adm-panel adm-setting">
           <div>
             <h3>Muddatlar</h3>

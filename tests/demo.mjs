@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { build, accounts } from "../lib/demo.mjs";
 import { execute, view } from "../lib/access.mjs";
-import { today } from "../lib/engine.mjs";
+import { age, today } from "../lib/engine.mjs";
 const user = (login) => {
   const { profile } = accounts.find((a) => a.login === login);
   return { ...profile, phone: profile.phone || login, actor: login };
@@ -10,7 +10,7 @@ const user = (login) => {
 test("Demo cabinets are filled on any day of the year and each sees its own part", () => {
   for (const day of ["2026-12-22", "2027-01-01", "2027-03-01", "2028-02-29"]) {
     const s = build(day);
-    assert.equal(view(s, user("superadmin-demo")).apps.length, 5);
+    assert.equal(view(s, user("superadmin-demo")).apps.length, 95);
     assert.equal(view(s, user("azizbek-demo")).apps.length, 1);
     assert.equal(view(s, user("trener-demo")).apps.length, 5);
     assert.ok(view(s, user("homiy-demo")).reports[0].months.length >= 2);
@@ -22,7 +22,7 @@ test("Coach can mark today in the demo", () => {
   const s = build();
   const next = execute(s, user("trener-demo"), {
     op: "journal", id: s.groups[0].id, rev: s.audit.length,
-    p: { date: today(), entries: s.apps.map((a) => ({ id: a.id, mark: "Qatnashdi" })) },
+    p: { date: today(), entries: s.apps.slice(0, 5).map((a) => ({ id: a.id, mark: "Qatnashdi" })) },
   }, true);
   assert.equal(next.apps[0].roll.at(-1).date, today());
 });
@@ -31,7 +31,7 @@ test("Each demo parent sees only their own child; a coach can fix a recent mark"
   for (const a of accounts.filter((x) => x.profile.role === "oila")) {
     const seen = view(s, user(a.login)).apps;
     assert.equal(seen.length, 1);
-    assert.equal(seen[0].first.toLowerCase() + "-oila", a.login);
+    if (!a.profile.auto) assert.equal(seen[0].first.toLowerCase() + "-oila", a.login);
   }
   assert.ok(accounts.every((a) => a.hash));
   const send = (date, mark) =>
@@ -76,10 +76,10 @@ test("Sponsor sees names only with a parent's permission and never contact data"
   assert.deepEqual(seen().contests[0].rows.map((x) => x.place), [1, 2, 3, 4, 5]);
   act("azizbek-oila", "share", s.apps[0].id, { on: false });
   const text = JSON.stringify(view(s, user("homiy-demo")));
-  assert.ok(!text.includes("Karimov") && !text.includes("Himoyalangan sayt loyihasini") && !text.includes("+99800000000" + 1 + '"'));
+  assert.ok(!text.includes("Azizbek Karimov") && !text.includes("Himoyalangan sayt loyihasini") && !text.includes("+99800000000" + 1 + '"'));
   assert.equal(seen().rows.length, 5);
   assert.throws(() => act("homiy-demo", "share", s.apps[0].id, { on: true }));
-  s.apps.pop();
+  s.apps.splice(4, 1);
   assert.equal(seen().rows.length, 3);
 });
 test("Only the group's coach records contests; the site admin sees no children", () => {
@@ -93,7 +93,30 @@ test("Only the group's coach records contests; the site admin sees no children",
   assert.equal(view(s, user("azizbek-oila")).contests.some((c) => c.id === id), false);
   const site = view(s, user("sayt-demo"));
   assert.equal(site.apps.length + site.pledges.length + site.tickets.length, 0);
-  assert.ok(!JSON.stringify(site).includes("Karimov"));
+  assert.ok(!JSON.stringify(site).includes("Azizbek Karimov"));
   assert.ok(execute(s, user("sayt-demo"), { op: "area", id: "2", p: { r: 2 }, rev: s.audit.length }, false));
   assert.throws(() => execute(s, user("sayt-demo"), { op: "settings", p: { hours: 1, remind: 1 }, rev: s.audit.length }, true));
+});
+test("Every course has a coach, five pupils, parents, a timetable and attendance", () => {
+  const s = build();
+  assert.equal(s.groups.length, 19);
+  assert.equal(new Set(accounts.map((a) => a.login)).size, accounts.length);
+  assert.ok(accounts.every((a) => /^[a-z][a-z0-9-]{3,29}$/.test(a.login)));
+  assert.equal(new Set(s.apps.map((a) => a.child)).size, 95);
+  assert.equal(new Set(s.apps.map((a) => a.first + a.last)).size, 95);
+  for (const g of s.groups) {
+    const coach = accounts.filter((a) => a.profile.role === "ustoz" && a.profile.groups.includes(g.id));
+    assert.equal(coach.length, 1);
+    assert.equal(view(s, user(coach[0].login)).apps.length, 5);
+    assert.ok(g.days.length && g.time);
+  }
+  for (const a of accounts.filter((x) => x.profile.role === "bola")) {
+    const seen = view(s, user(a.login));
+    assert.equal(seen.apps.length, 1);
+    assert.ok(seen.apps[0].roll.length > 5 && seen.groups.some((g) => g.id === seen.apps[0].group));
+  }
+  for (const a of s.apps) {
+    const g = s.groups.find((x) => x.id === a.group), n = age(a.birth);
+    assert.ok(n >= g.min && n <= g.max, a.id + " " + n);
+  }
 });

@@ -2327,3 +2327,22 @@ header.site~.visit{top:84px}
 
 .showcase>div{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:767px){.showcase>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.showcase button{padding:18px 16px}}
+
+.plan{display:grid;gap:16px;margin:0 0 18px}
+.plan-next{display:flex;gap:18px;align-items:center;padding:20px 24px;border-radius:24px;background:#112f54;color:#fff}
+.plan-next>div{display:grid;flex:1}.plan-next small{color:#cfe0f5}.plan-next b{font-size:20px}.plan-next strong{font-size:38px;color:#dcf57d;letter-spacing:-1px}.plan-next svg{flex:none;color:#dcf57d}
+.plan ol{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.plan li{min-height:118px;padding:12px;border-radius:16px;background:#f4f8fd;color:#4c6382}
+.plan li>b{display:block;font-size:14px}.plan li.on{background:#e8f1fe;color:#112f54}.plan li.now{box-shadow:inset 0 0 0 2px #ff8a4c}
+.plan li p{display:grid;margin:8px 0 0;color:inherit;overflow-wrap:anywhere}.plan li strong{font-size:22px}.plan li p span{font-weight:650}.plan li small{font-size:13px;color:#4c6382}
+.by-course{margin-top:36px}.by-course h3{margin:0;font-size:24px}.by-course>p{margin:4px 0 16px;color:#4c6382}
+.iq-doors .by-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:0}
+.iq-doors .by-list button{display:grid;gap:0;padding:0;overflow:hidden;border:1px solid #d4e0ef;border-radius:18px;background:#fff}
+.by-list img{display:block;width:100%;height:84px;object-fit:cover}.iq-doors .by-list b{padding:10px 12px 12px;font-size:16px}
+.iq-doors .by-list button[aria-pressed=true]{outline:3px solid #ff8a4c}
+.iq-doors .by-people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:18px;padding:22px;border-radius:24px;background:#e8f1fe}
+.by-people>div{display:grid;gap:8px;align-content:start}.by-people h4{margin:0 0 4px}
+.iq-doors .by-people button{display:flex;flex-direction:row;gap:10px;align-items:center;justify-content:space-between;min-height:50px;padding:0 16px;border:0;border-radius:14px;background:#fff}
+.vault details{margin-top:26px}.vault summary{cursor:pointer}.vault summary h3{display:inline-flex}
+@media(max-width:900px){.plan ol{grid-template-columns:minmax(0,1fr)}.plan li{min-height:0}.plan li:not(.on){display:none}}
+@media(max-width:767px){.iq-doors .by-people{grid-template-columns:minmax(0,1fr);padding:16px}.plan-next{padding:16px;gap:12px}.plan-next strong{font-size:28px}.iq-doors .by-list{grid-template-columns:repeat(2,minmax(0,1fr))}}

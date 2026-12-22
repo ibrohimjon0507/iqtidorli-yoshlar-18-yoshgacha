@@ -82,9 +82,9 @@ export function Vault({ s, request, link, run }) {
   const text = (x) =>
     `Iqtidorga imkoniyat\n${x.name || ""}\nSayt: ${location.origin}/kirish/${door(x)}\nLogin: ${x.login}\nParol: ${x.pass}`;
   const seen = list.filter(
-    (x) => x.demo === demo && ((x.name || "") + " " + x.login).toLowerCase().includes(q.toLowerCase()),
+    (x) => x.demo === demo && ((x.name || "") + " " + x.login + " " + (x.club || "")).toLowerCase().includes(q.toLowerCase()),
   );
-  const unknown = list.some((x) => x.demo && !x.pass && !x.pending && !x.me);
+  const unknown = list.some((x) => x.demo && !x.pass && !x.pending && !x.me && !x.auto);
   const refresh = async (x) => {
     if (!confirm("Yangi parol berilsinmi? Eskisi ishlamay qoladi.")) return;
     const r = await call({ op: "resetPass", p: { phone: x.login } });
@@ -104,7 +104,7 @@ export function Vault({ s, request, link, run }) {
         <button className="soft" onClick={() => { secret.current = ""; show({}); showAll(false); set(null); }}><Lock size={18} /> Yopish</button>
       </header>
       <div className="adm-tools">
-        <input aria-label="Qidirish" placeholder="Ism yoki login" value={q} onChange={(e) => find(e.target.value)} />
+        <input aria-label="Qidirish" placeholder="Ism, login yoki kurs" value={q} onChange={(e) => find(e.target.value)} />
         <button className="soft" onClick={() => showAll(!all)}>
           {all ? <EyeOff size={18} /> : <Eye size={18} />} {all ? "Hammasini yashirish" : "Hammasini ko‘rsatish"}
         </button>
@@ -120,13 +120,13 @@ export function Vault({ s, request, link, run }) {
         <div className="adm-panel adm-setting">
           <div>
             <h3>Namuna parollarini shu yerga chiqarish</h3>
-            <p>Hamma namuna kabinetga yangi parol yaratiladi. Oldin berilgan namuna parollari ishlamay qoladi.</p>
+            <p>Asosiy namuna kabinetlarga yangi parol yaratiladi. Oldin berilgan namuna parollari ishlamay qoladi.</p>
           </div>
           <button
             className="blue"
             disabled={busy}
             onClick={async () => {
-              if (!confirm("Hamma namuna kabinetga yangi parol yaratilsinmi?")) return;
+              if (!confirm("Asosiy namuna kabinetlarga yangi parol yaratilsinmi?")) return;
               const r = await call({ op: "demoKeys", p: { pass: secret.current } });
               if (r) set(r.vault);
             }}
@@ -139,8 +139,8 @@ export function Vault({ s, request, link, run }) {
         const rows = seen.filter((x) => place(x.role) === k);
         if (!rows.length) return null;
         return (
-          <section key={k}>
-            <h3>{title} <b>{rows.length}</b></h3>
+          <details key={k + !!q} open={rows.length <= 8 || !!q}>
+            <summary><h3>{title} <b>{rows.length}</b></h3></summary>
             {rows.map((x) => {
               const open = all || shown[x.login];
               return (
@@ -149,6 +149,7 @@ export function Vault({ s, request, link, run }) {
                   <div>
                     {x.name && <b translate="no">{x.name}</b>}
                     <code translate="no">{x.login}</code>
+                    {x.club && <small>{x.club}</small>}
                   </div>
                   <div translate={x.pass ? "no" : undefined}>
                     {x.pass ? (
@@ -159,7 +160,9 @@ export function Vault({ s, request, link, run }) {
                           ? "Tasdiqlanishini kutmoqda"
                           : x.role === "admin" && !x.demo
                             ? "Vercel sozlamasida"
-                            : "Egasi o‘zi qo‘ygan yoki avval berilgan"}
+                            : x.auto
+                              ? "«Kirish» bilan ochiladi"
+                              : "Egasi o‘zi qo‘ygan yoki avval berilgan"}
                       </small>
                     )}
                   </div>
@@ -198,7 +201,7 @@ export function Vault({ s, request, link, run }) {
                 </article>
               );
             })}
-          </section>
+          </details>
         );
       })}
       {!seen.length && <p className="adm-panel">Hech kim topilmadi.</p>}

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   Baby, BookOpen, CalendarDays, ChartNoAxesCombined, ClipboardCheck, FileText,
-  GraduationCap, HandHeart, House, KeyRound, MessagesSquare, Trophy, Users,
+  GraduationCap, HandHeart, House, KeyRound, CalendarClock, MessagesSquare, Trophy, Users,
 } from "lucide-react";
 import { active, closed, money, shut, today } from "../lib/engine.mjs";
 import { counts, pupil } from "../lib/reports.mjs";
@@ -13,6 +13,7 @@ import { Conversation, Family, ProgressForm, Reports, Summary } from "./Dashboar
 import { Guide } from "./Guide";
 import { Journal, MonthTable } from "./Journal";
 import { ContestEditor, Contests, Pupils, Results } from "./Results";
+import { Schedule } from "./Schedule";
 import { Shell } from "./Shell";
 const account = (s) => (s.demo ? [] : [["Hisobim", [["parol", "Parol", KeyRound]]]]);
 
@@ -236,13 +237,14 @@ export function ParentPanel({ s, run, busy, tab, Tab, applications, extra }) {
   const offers = s.apps.filter((x) => x.status === "Joy taklif qilindi").length;
   const menu = [
     ["", [["umumiy", "Bugun", House]]],
-    ["Farzandim", [["davomat", "Davomati", CalendarDays], ["natija", "Natijalari", GraduationCap], ["aloqa", "Murabbiy bilan aloqa", MessagesSquare], ["kabinet", "Farzand kabineti", Baby]]],
+    ["Farzandim", [["jadval", "Dars jadvali", CalendarClock], ["davomat", "Davomati", CalendarDays], ["natija", "Natijalari", GraduationCap], ["aloqa", "Murabbiy bilan aloqa", MessagesSquare], ["kabinet", "Farzand kabineti", Baby]]],
     ["To‘garaklar", [["arizalar", "Arizalarim", FileText], ["kurslar", "Mos kurslar", BookOpen]]],
     ...account(s),
   ];
   return (
     <Shell label="Ota-ona bo‘limlari" menu={menu} tab={tab} Tab={Tab} waiting={{ aloqa: unread, arizalar: offers }}
       notes={{
+        jadval: "Qaysi kuni, soat nechada va qayerda.",
         davomat: "Davomatni faqat trener belgilaydi, siz ko‘rasiz.",
         natija: "Trener qo‘ygan daraja, maqsad va musobaqalardagi o‘rinlar.",
         aloqa: "Yozishmani faqat siz va guruh trenerlari ko‘radi.",
@@ -262,6 +264,7 @@ export function ParentPanel({ s, run, busy, tab, Tab, applications, extra }) {
               {family("umumiy")}
             </>
           )}
+          {now === "jadval" && <Schedule groups={mine(s)} />}
           {now === "davomat" && family("davomat")}
           {now === "natija" && family("natija")}
           {now === "aloqa" && (a ? family("aloqa") : <p className="adm-panel">Yo‘llanma berilgach, trener bilan yozisha olasiz.</p>)}
@@ -280,6 +283,32 @@ export function ParentPanel({ s, run, busy, tab, Tab, applications, extra }) {
               {s.reports?.length > 0 && <Reports s={s} sponsor />}
             </>
           )}
+          {now === "parol" && <OwnPassword s={s} run={run} busy={busy} />}
+        </>
+      )}
+    </Shell>
+  );
+}
+
+const mine = (s) => s.groups.filter((g) => s.apps.some((a) => a.group === g.id && active(a)));
+export function KidPanel({ s, run, busy, tab, Tab }) {
+  const family = (part) => <Family {...{ s, run, busy, part }} self />;
+  const menu = [
+    ["", [["umumiy", "Bugun", House], ["jadval", "Dars jadvali", CalendarClock], ["davomat", "Davomatim", CalendarDays], ["natija", "Natijalarim", Trophy]]],
+    ...account(s),
+  ];
+  return (
+    <Shell label="O‘quvchi bo‘limlari" menu={menu} tab={tab} Tab={Tab}
+      notes={{
+        jadval: "Qaysi kuni, soat nechada va qayerda.",
+        davomat: "Yashil kun — darsda bo‘lgansan.",
+        natija: "Trener qo‘ygan daraja va musobaqadagi o‘rinlaring.",
+        parol: "",
+      }}>
+      {(now) => (
+        <>
+          {["umumiy", "davomat", "natija"].includes(now) && family(now)}
+          {now === "jadval" && <Schedule groups={mine(s)} />}
           {now === "parol" && <OwnPassword s={s} run={run} busy={busy} />}
         </>
       )}

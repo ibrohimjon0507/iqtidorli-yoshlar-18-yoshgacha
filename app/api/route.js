@@ -69,6 +69,10 @@ async function sample(tx, user, { op, id, p, rev }) {
       if (op === "demoReset") {
         s = demo.build();
         await demo.restore(tx, true);
+      } else if (["demoClear", "demoFill"].includes(op)) {
+        if (user.role !== "admin") throw Error("Ruxsat yo‘q");
+        await (op === "demoClear" ? demo.clear(tx) : demo.fill(tx));
+        s = await demo.load(tx);
       } else if (op === "avatar") await saveAvatar(tx, user.login, p.image);
       else if (["vault", "demoKeys"].includes(op)) keys = await vault(tx, s, user, { op, p });
       else if (personnel.includes(op))
@@ -85,6 +89,7 @@ async function sample(tx, user, { op, id, p, rev }) {
   const out = { ...view(s, user), ...demo.flags };
   out.user = { ...out.user, name: user.name, password: true, avatar: await readAvatar(tx, user.login) };
   out.issued = issued;
+  if (user.role === "admin") out.demoOff = await demo.isOff(tx);
   out.vault = keys;
   if (user.role === "ustoz") out.codes = codes(user, out);
   if (["oila", "bola"].includes(user.role)) out.pins = pins(user, s, out);
@@ -174,6 +179,12 @@ export async function POST(req) {
             ...person(guest.phone, guest.profile),
             visit: { boss, readonly: !guest.profile.demo },
           };
+        if (cmd.op === "demoPeople") {
+          if (boss?.role !== "admin") return reply({ error: "Ruxsat yo‘q" }, 403);
+          const list =
+            await tx`select phone as login,profile from iq_staff where profile->'demo' is not null and profile->'pending' is null order by phone`;
+          return reply({ people: list.map(({ login, profile: x }) => ({ login, name: x.name, role: x.role, topic: x.topic, club: x.club })) });
+        }
         if (user?.visit?.readonly && cmd.op !== "read")
           return reply({ error: "Ko‘rish rejimida o‘zgartirib bo‘lmaydi" }, 403);
       }
@@ -204,7 +215,11 @@ export async function POST(req) {
             });
           else if (["vault", "demoKeys"].includes(cmd.op))
             keys = await vault(tx, s, user, cmd);
-          else if (cmd.op === "avatar")
+          else if (["demoClear", "demoFill"].includes(cmd.op)) {
+            if (user.role !== "admin") throw Error("Ruxsat yo‘q");
+            await (cmd.op === "demoClear" ? demo.clear(tx) : demo.fill(tx));
+            s.audit.push({ op: cmd.op, id: "demo", role: user.role, actor: user.actor, at: Date.now() });
+          } else if (cmd.op === "avatar")
             await saveAvatar(tx, user.login, cmd.p.image);
           else if (["child", "childOff"].includes(cmd.op))
             await kid(tx, s, user, cmd);
@@ -235,6 +250,7 @@ export async function POST(req) {
       const out = { ...view(s, user), ...flags(), staff, issued, vault: keys };
       if (user) {
         out.user.name = user.name;
+        if (user.role === "admin") out.demoOff = await demo.isOff(tx);
         out.user.avatar = await readAvatar(tx, user.login);
         if (user.role === "ustoz") out.codes = codes(user, out);
         if (["oila", "bola"].includes(user.role)) out.pins = pins(user, s, out);

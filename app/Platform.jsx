@@ -82,11 +82,11 @@ import { translate, langs } from "../lib/i18n.mjs";
 import { topics, descriptions } from "../lib/topics.mjs";
 import { CatalogEditor } from "./CatalogEditor";
 import { Discoveries, DiscoveryEditor } from "./Discoveries";
-import { Family, Reports } from "./Dashboards";
+import { Reports } from "./Dashboards";
 import { Admin } from "./Admin";
 import { Vault } from "./Vault";
 import { Showcase, VisitBar } from "./Visit";
-import { CoachPanel, ParentPanel, SponsorPanel } from "./Panels";
+import { CoachPanel, KidPanel, ParentPanel, SponsorPanel } from "./Panels";
 import { Register } from "./Register";
 import { Control } from "./Control";
 import Splash from "./Splash";
@@ -1842,6 +1842,7 @@ export default function Platform() {
       sayt: () => <Admin {...frame} {...{ open, xlsx, stamp }} site />,
       ustoz: () => <CoachPanel {...frame} />,
       homiy: () => <SponsorPanel {...frame} link={link} pledges={pledges} />,
+      bola: () => <KidPanel {...frame} />,
       oila: () => <ParentPanel {...frame} applications={applications} extra={extra} />,
     };
     const titles = {
@@ -1849,6 +1850,7 @@ export default function Platform() {
       sayt: "Sayt admini paneli",
       ustoz: "Trener paneli",
       homiy: "Homiy paneli",
+      bola: "O‘quvchi paneli",
       oila: "Ota-ona paneli",
     };
     return (
@@ -1863,7 +1865,6 @@ export default function Platform() {
         {panels[role] ? panels[role]() : (
         <>
         <Guide role={role} />
-        {role === "bola" && <Family s={s} busy={busy} run={run} self />}
         {role === "panel" && <Reports s={s} xlsx={xlsx} />}
         {role === "panel" && <Control s={s} run={run} busy={busy} />}
         {applications}
@@ -2169,7 +2170,7 @@ export default function Platform() {
       case "riz":
         return (
           <>
-            <Showcase s={s} run={run} busy={busy} />
+            <Showcase s={s} run={run} busy={busy} request={request} />
             <Vault s={s} request={request} link={link} run={run} />
           </>
         );
