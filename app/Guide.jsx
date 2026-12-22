@@ -44,6 +44,16 @@ export function Guide({ role }) {
     </ol>
   );
 }
+// From the sample panel straight to the panel that changes the real site.
+export const RealSite = ({ run, busy }) => (
+  <button
+    className="blue"
+    disabled={busy}
+    onClick={async () => (await run("leaveAs", "", {})) && window.location.assign("/admin")}
+  >
+    Haqiqiy saytni boshqarish
+  </button>
+);
 export function DemoBar({ s, run, busy }) {
   if (!s.demo) return null;
   return (
@@ -52,6 +62,7 @@ export function DemoBar({ s, run, busy }) {
         <b>NAMUNA</b> Barcha ism va raqamlar o‘ylab topilgan. O‘zgarishlar
         haqiqiy bazaga yozilmaydi.
       </span>
+      {s.acting && s.user?.role === "admin" && <RealSite run={run} busy={busy} />}
       <button
         className="soft"
         disabled={busy}

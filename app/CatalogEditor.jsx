@@ -2,14 +2,30 @@
 import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { topics } from "../lib/topics.mjs";
-import { regions, days, slots } from "../lib/engine.mjs";
+import { regions, days, today } from "../lib/engine.mjs";
 export function CatalogEditor({ run, busy, groups, start, close, preset = "" }) {
   const id = start,
     g = groups.find((x) => x.id === id) || {
       photo: preset,
       name: topics.find((t) => t.slug === preset)?.name,
     };
-  const [photo, choose] = useState("");
+  const [photo, choose] = useState(""),
+    [error, fail] = useState("");
+  const field = ([k, l, type = "text", min = 0, max, value = "", hint]) => (
+    <label key={k}>
+      {l}
+      <input
+        name={k}
+        type={type}
+        required={!["equipment", "price", "discount", "funded"].includes(k)}
+        min={type === "number" ? min : undefined}
+        max={max}
+        maxLength={150}
+        placeholder={hint}
+        defaultValue={g[k] ?? value}
+      />
+    </label>
+  );
   return (
     <div className="adm-panel editor">
       <button type="button" className="text" onClick={close}>
@@ -17,7 +33,8 @@ export function CatalogEditor({ run, busy, groups, start, close, preset = "" }) 
       </button>
       <h3>{id ? "To‘garakni tahrirlash" : "Yangi to‘garak"}</h3>
       <p>
-        Yangi to‘garak yopiq saqlanadi. Tayyor bo‘lgach, ro‘yxatda yoqasiz.
+        To‘ldirib, «Saqlash va saytda ochish» ni bosing. To‘garak darhol
+        ko‘rinadi, uning viloyati ham o‘zi ochiladi.
       </p>
       <form
         key={id}
@@ -27,18 +44,26 @@ export function CatalogEditor({ run, busy, groups, start, close, preset = "" }) 
             f = new FormData(form),
             p = Object.fromEntries(f);
           p.days = f.getAll("days");
+          p.open = e.nativeEvent.submitter?.value === "open";
           p.access = f.has("access");
           for (let k of [
             "min",
             "max",
             "r",
-            "slot",
             "cap",
             "price",
             "discount",
             "funded",
           ])
             p[k] = Number(p[k]);
+          // Morning until 12, afternoon until 17, then evening.
+          const hour = +p.time.slice(0, 2);
+          p.slot = hour < 12 ? 0 : hour < 17 ? 1 : 2;
+          fail("");
+          if (!p.days.length) return fail("Kamida bitta dars kunini belgilang");
+          if (p.min > p.max) return fail("Eng kichik yosh eng kattasidan oshmasin");
+          if (p.funded > p.cap) return fail("Moliyalashtirilgan o‘rinlar sig‘imdan oshmasin");
+          if (p.discount > p.price) return fail("Chegirma narxdan oshmasin");
           if (await run("saveGroup", id || "g-" + crypto.randomUUID(), p)) {
             form.reset();
             close();
@@ -81,64 +106,45 @@ export function CatalogEditor({ run, busy, groups, start, close, preset = "" }) 
         </label>
         {[
           ["name", "To‘garak nomi"],
-          ["center", "Markaz"],
+          ["center", "Markaz", "text", 0, undefined, "", "Masalan, 12-maktab"],
           ["teacher", "Murabbiy"],
           ["town", "Tuman / shahar"],
           ["street", "Mahalla"],
           ["address", "Ko‘cha, uy"],
-          ["equipment", "Jihozlar"],
-          ["start", "Boshlanish sanasi", "date"],
-          ["time", "Dars vaqti", "time"],
-          ["min", "Eng kichik yosh", "number", 5, 18],
-          ["max", "Eng katta yosh", "number", 5, 18],
-          ["cap", "Sig‘im", "number", 1, 10000],
-          ["funded", "Moliyalashtirilgan o‘rinlar", "number"],
-          ["price", "Oylik narx (so‘m)", "number"],
-          ["discount", "Chegirma (so‘m)", "number"],
-        ].map(([k, l, type = "text", min = 0, max]) => (
-          <label key={k}>
-            {l}
-            <input
-              name={k}
-              type={type}
-              required
-              min={type === "number" ? min : undefined}
-              max={max}
-              maxLength={150}
-              defaultValue={g[k] ?? ""}
-            />
-          </label>
-        ))}
-        <label>
-          Vaqt oralig‘i
-          <select name="slot" defaultValue={g.slot}>
-            {slots.map((x, i) => (
-              <option key={x} value={i}>
-                {x}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="row adm-days">
+          ["min", "Eng kichik yosh", "number", 5, 18, 7],
+          ["max", "Eng katta yosh", "number", 5, 18, 18],
+          ["cap", "Nechta bola sig‘adi", "number", 1, 10000, 15],
+          ["start", "Boshlanish sanasi", "date", 0, undefined, today()],
+          ["time", "Dars vaqti", "time", 0, undefined, "15:00"],
+        ].map(field)}
+        <fieldset className="day-pick">
+          <legend>Dars kunlari</legend>
           {days.map((d) => (
             <label key={d}>
-              <input
-                type="checkbox"
-                name="days"
-                value={d}
-                defaultChecked={g.days?.includes(d)}
-              />
-              {d}
+              <input type="checkbox" name="days" value={d} defaultChecked={g.days?.includes(d)} />
+              <span>{d}</span>
             </label>
           ))}
+        </fieldset>
+        <details className="editor-more">
+          <summary>Qo‘shimcha: narx, homiy o‘rinlari, jihozlar</summary>
+          <div>
+            {[
+              ["price", "Oylik narx (so‘m)", "number", 0, undefined, 0],
+              ["discount", "Chegirma (so‘m)", "number", 0, undefined, 0],
+              ["funded", "Moliyalashtirilgan o‘rinlar", "number", 0, undefined, 0],
+              ["equipment", "Jihozlar"],
+            ].map(field)}
+            <label>
+              <input name="access" type="checkbox" defaultChecked={g.access} /> Pandus mavjud
+            </label>
+          </div>
+        </details>
+        {error && <p className="iq-warn" role="alert">{error}</p>}
+        <div className="row">
+          <button disabled={busy} className="blue" value="open">Saqlash va saytda ochish</button>
+          <button disabled={busy} className="soft" value="save">Faqat saqlash</button>
         </div>
-        <label>
-          <input name="access" type="checkbox" defaultChecked={g.access} />{" "}
-          Pandus mavjud
-        </label>
-        <button disabled={busy} className="blue">
-          Saqlash
-        </button>
       </form>
     </div>
   );

@@ -337,3 +337,14 @@ test("Applications open only with a responsible party, a full text and a confirm
   assert.equal(s.intake.open, false);
   assert.equal(view(s, a).intake, undefined);
 });
+test("A club can be saved and opened in one step; mistakes are named", () => {
+  const s = initial(), id = "g-" + "a".repeat(8) + "-0000-4000-8000-" + "b".repeat(12);
+  const p = { photo: "chess", name: "Shaxmat", center: "Markaz", teacher: "Usta", town: "Yunusobod", street: "Bog", address: "1", equipment: "", r: 1, slot: 1, days: ["Du"], time: "15:00", start: "2026-12-22", min: 7, max: 18, cap: 15, funded: 0, price: 0, discount: 0, access: false };
+  const go = (x) => execute(structuredClone(s), admin, { op: "saveGroup", id, p: { ...p, ...x }, rev: s.audit.length }, false);
+  assert.throws(() => go({ days: [] }), /dars kunini/);
+  assert.throws(() => go({ funded: 20 }), /sig‘imdan/);
+  assert.throws(() => go({ min: 12, max: 8 }), /kichik yosh/);
+  const closed = go({ open: false }), on = go({ open: true });
+  assert.ok(closed.disabled.includes(id) && !closed.active.includes(1));
+  assert.ok(!on.disabled.includes(id) && on.active.includes(1) && !("open" in on.groups[0]));
+});

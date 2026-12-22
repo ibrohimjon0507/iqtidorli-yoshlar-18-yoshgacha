@@ -2375,3 +2375,12 @@ header.site~.visit{top:84px}
 @media(max-width:479px){.tools .cab-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:349px){.brand .party-name{display:none}}
 @media(max-width:767px){.site .tools .blue .iq-avatar svg{display:block}}
+
+/* Club form */
+.day-pick{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;border:0}.day-pick legend{margin-bottom:8px;font-weight:650}
+.editor .day-pick label{position:relative;display:block}.day-pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.day-pick span{display:grid;place-items:center;min-width:54px;min-height:48px;padding:0 12px;border:2px solid #c9d7e8;border-radius:14px;background:#fff;font-weight:700}
+.day-pick input:checked+span{border-color:#185abd;background:#185abd;color:#fff}.day-pick input:focus-visible+span{outline:3px solid #ff8a4c;outline-offset:2px}
+.editor-more summary{padding:12px 0;cursor:pointer;font-weight:700;color:#185abd}.editor-more>div{display:grid;gap:14px;padding-bottom:8px}
+.day-pick,.editor-more,.editor form>.row,.editor form>.iq-warn{grid-column:1/-1}
+.editor .iq-warn{margin:0;padding:12px 16px;border-radius:14px;background:#ffe9e0;color:#8f2f0c;font-size:16px;font-weight:650}

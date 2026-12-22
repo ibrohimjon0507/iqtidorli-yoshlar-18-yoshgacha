@@ -62,6 +62,7 @@ export function Switch({ on, busy, label, onClick }) {
   );
 }
 export function RegisterMode({ s, run, busy }) {
+  if (s.demo) return null;
   return (
     <div className="adm-panel adm-setting">
       <div>
@@ -69,9 +70,10 @@ export function RegisterMode({ s, run, busy }) {
         <p>
           {s.register
             ? "Ochiq. Ota-ona va homiy o‘zi hisob ochadi, trenerni siz tasdiqlaysiz."
-            : "Yopiq. Yangi odamlarni faqat siz qo‘shasiz."}
+            : s.open
+              ? "Ota-onalar ro‘yxatdan o‘ta oladi. Homiy va trenerga ham ochish uchun yoqing."
+              : "Yopiq. Yangi odamlarni faqat siz qo‘shasiz."}
         </p>
-        {s.demo && <p className="iq-note">Namunada faqat tugma ko‘rinishi sinaladi. Saytda haqiqiy /admin orqali yoqiladi.</p>}
       </div>
       <Switch
         on={!!s.register}

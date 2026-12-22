@@ -1201,7 +1201,7 @@ export default function Platform() {
             <br />
             Boshlanishi · {date(g.start)}
             <br />
-            Jihozlar · {g.equipment}
+            {g.equipment && <>Jihozlar · {g.equipment}</>}
             <br />
             {g.access ? "Pandus mavjud" : "Kirish zinali"}
           </p>

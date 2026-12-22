@@ -10,7 +10,8 @@ export const paths = {
 export function Register({ s, kind, run, busy, go, link, otp, Otp, pin, Pin }) {
   const [data, save] = useState(null),
     [done, finish] = useState(false);
-  if (!s.register)
+  const family = !s.register && s.open;
+  if (!s.register && (!s.open || (kind && kind !== "oila")))
     return (
       <section className="box narrow signin iq-login">
         <h2>Ro‘yxatdan o‘tish hozir yopiq</h2>
@@ -31,6 +32,7 @@ export function Register({ s, kind, run, busy, go, link, otp, Otp, pin, Pin }) {
         {link("", "Bosh sahifaga qaytish", "blue")}
       </section>
     );
+  if (family) kind = "oila";
   if (!paths[kind])
     return (
       <section className="iq-doors">
@@ -109,7 +111,7 @@ export function Register({ s, kind, run, busy, go, link, otp, Otp, pin, Pin }) {
         else await run("send", "", { phone: p.phone });
       }}
     >
-      <button type="button" className="text" onClick={() => go("royxat")}>
+      <button type="button" className="text" onClick={() => go(family ? "kirish/oila" : "royxat")}>
         <ChevronLeft size={17} /> Orqaga
       </button>
       <h2>{paths[kind][0]}</h2>

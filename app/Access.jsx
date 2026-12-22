@@ -77,7 +77,7 @@ export function Login({ s, kind, admin, busy, run, go, link, tel, Tel, otp, Otp,
             </button>
           ))}
         </div>
-        {s.register && (
+        {(s.register || s.open) && (
           <p className="iq-under">
             Hisobingiz yo‘qmi? {link("royxat", "Ro‘yxatdan o‘tish", "text")}
           </p>
@@ -128,7 +128,7 @@ export function Login({ s, kind, admin, busy, run, go, link, tel, Tel, otp, Otp,
           <button className="blue" disabled={busy}>
             Kirish
           </button>
-          {s.register && ["oila", "ustoz", "homiy"].includes(kind) && (
+          {(s.register || (s.open && family)) && ["oila", "ustoz", "homiy"].includes(kind) && (
             <p>Hisobingiz yo‘qmi? {link("royxat/" + kind, "Ro‘yxatdan o‘tish", "text")}</p>
           )}
           {kind === "bola" && <p>Login va parolni ota-onangiz o‘z kabinetidan ochib beradi.</p>}

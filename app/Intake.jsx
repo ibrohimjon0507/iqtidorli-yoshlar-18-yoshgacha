@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { draftNotice } from "../lib/consent.mjs";
+import { RealSite } from "./Guide";
 // Opens and closes applications without touching the hosting settings.
 export function IntakeMode({ s, run, busy }) {
   const x = s.intake || {};
@@ -12,11 +13,14 @@ export function IntakeMode({ s, run, busy }) {
     return (
       <div className="adm-panel adm-setting">
         <div>
-          <h3>Ariza qabuli</h3>
-          <p>Namunada doim ochiq. Haqiqiy saytda /admin → Sozlamalar orqali ochiladi.</p>
+          <h3>Ariza qabuli va ro‘yxatdan o‘tish</h3>
+          <p>Siz namunadasiz, bu yerdan haqiqiy sayt ochilmaydi. Haqiqiy panelga o‘ting.</p>
         </div>
+        {s.acting && <RealSite run={run} busy={busy} />}
       </div>
     );
+  const full = data.org.trim().length > 2 && data.phone.trim().length > 8 && data.address.trim().length > 4;
+  const notice = text || (full ? draftNotice({ org: data.org.trim(), phone: data.phone.trim(), address: data.address.trim() }) : "");
   return (
     <div className="adm-panel">
       <div className="adm-setting">
@@ -24,12 +28,12 @@ export function IntakeMode({ s, run, busy }) {
           <h3>Ariza qabuli</h3>
           <p>
             {s.open
-              ? "Ochiq. Saytda «Ariza berish» tugmalari ishlayapti."
+              ? "Ochiq. Ota-onalar saytda ro‘yxatdan o‘tib, ariza beradi."
               : "Yopiq. Ochish uchun mas’ul tashkilot va rozilik matnini kiriting."}
           </p>
         </div>
         <span className="row">
-          {!edit && <button className={s.open ? "soft" : "blue"} onClick={() => show(true)}>{s.open ? "Matnni o‘zgartirish" : "Ochishga tayyorlash"}</button>}
+          {!edit && <button className={s.open ? "soft" : "blue"} onClick={() => show(true)}>{s.open ? "Matnni o‘zgartirish" : "Ochish"}</button>}
           {s.open && x.open && (
             <button className="soft" disabled={busy} onClick={() => confirm("Ariza qabuli yopilsinmi? Kelgan arizalar saqlanadi.") && run("intake", "intake", { open: false })}>
               Yopish
@@ -42,20 +46,18 @@ export function IntakeMode({ s, run, busy }) {
           className="signin intake"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (await run("intake", "intake", { open: true, ...data, notice: text, sure: new FormData(e.currentTarget).has("sure") })) show(false);
+            if (await run("intake", "intake", { open: true, ...data, notice, sure: new FormData(e.currentTarget).has("sure") })) show(false);
           }}
         >
           <label>Mas’ul tashkilot yoki shaxs<input required minLength={3} maxLength={150} value={data.org} onChange={field("org")} /></label>
           <label>Murojaat telefoni<input required minLength={9} maxLength={30} value={data.phone} onChange={field("phone")} /></label>
           <label>Manzil<input required minLength={5} maxLength={200} value={data.address} onChange={field("address")} /></label>
-          <button type="button" className="soft" disabled={!data.org || !data.phone || !data.address} onClick={() => write(draftNotice(data))}>
-            Rozilik matnini tuzish
-          </button>
-          {text && (
+          {!notice && <p>Uchta maydonni to‘ldiring, rozilik matni o‘zi tuziladi.</p>}
+          {notice && (
             <>
               <label>
                 Ota-ona o‘qiydigan matn
-                <textarea required minLength={100} maxLength={4000} rows={14} value={text} onChange={(e) => write(e.target.value)} />
+                <textarea required minLength={100} maxLength={4000} rows={14} value={notice} onChange={(e) => write(e.target.value)} />
               </label>
               <label className="iq-check">
                 <input type="checkbox" name="sure" required />
