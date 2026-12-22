@@ -322,6 +322,7 @@ export default function Platform() {
     [otp, Otp] = useState(false),
     [tel, Tel] = useState("+998"),
     [staff, setStaffLogin] = useState(false),
+    [showPass, ShowPass] = useState(false),
     [pin, Pin] = useState(""),
     [target, T] = useState("oila"),
     [modal, M] = useState(""),
@@ -1279,9 +1280,16 @@ export default function Platform() {
                     <input
                       required
                       name="pass"
-                      type="password"
+                      type={showPass ? "text" : "password"}
                       autoComplete="current-password"
                     />
+                    <button
+                      type="button"
+                      className="text"
+                      onClick={() => ShowPass(!showPass)}
+                    >
+                      {showPass ? "Parolni yashirish" : "Parolni ko‘rsatish"}
+                    </button>
                   </label>
                 )}
                 <button

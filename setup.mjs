@@ -2,7 +2,7 @@
 // Every step is safe to repeat and never overwrites existing data.
 import postgres from "postgres";
 import { readFileSync } from "node:fs";
-import { password, staffReady } from "./lib/auth.mjs";
+import { password, matches, staffReady } from "./lib/auth.mjs";
 import { connect } from "./lib/telegram.mjs";
 const env = process.env;
 const url = env.IQ_DATABASE_URL_UNPOOLED || env.IQ_DATABASE_URL;
@@ -14,9 +14,19 @@ else {
     console.log("[setup] Jadvallar tayyor");
     const [admin] = await sql`select 1 from iq_staff where profile->>'role'='admin' limit 1`;
     const phone = env.IQ_ADMIN_PHONE?.replace(/[\s()-]/g, ""),
-      pass = env.IQ_ADMIN_PASSWORD;
-    if (admin) console.log("[setup] Administrator mavjud");
-    else if (!phone && !pass) console.log("[setup] IQ_ADMIN_PHONE va IQ_ADMIN_PASSWORD kiritilmagan");
+      pass = env.IQ_ADMIN_PASSWORD?.trim();
+    if (pass !== env.IQ_ADMIN_PASSWORD) console.log("[setup] IQ_ADMIN_PASSWORD atrofidagi bo‘sh joy olib tashlandi");
+    if (admin) {
+      // While IQ_ADMIN_PASSWORD is set, it is the password of IQ_ADMIN_PHONE.
+      const [own] = pass && phone ? await sql`select hash from iq_staff where phone=${phone} and profile->>'role'='admin'` : [];
+      if (!own) console.log("[setup] Administrator mavjud");
+      else if (pass.length < 14 || pass.length > 200) throw Error("IQ_ADMIN_PASSWORD 14–200 belgi bo‘lishi kerak");
+      else if (await matches(pass, own.hash)) console.log("[setup] Administrator paroli Vercel bilan bir xil");
+      else {
+        await sql`update iq_staff set hash=${await password(pass)},version=gen_random_uuid() where phone=${phone}`;
+        console.log("[setup] Administrator paroli yangilandi");
+      }
+    } else if (!phone && !pass) console.log("[setup] IQ_ADMIN_PHONE va IQ_ADMIN_PASSWORD kiritilmagan");
     else {
       if (!/^\+998\d{9}$/.test(phone || "")) throw Error("IQ_ADMIN_PHONE +998 va 9 raqam bo‘lishi kerak");
       if (!pass || pass.length < 14 || pass.length > 200) throw Error("IQ_ADMIN_PASSWORD 14–200 belgi bo‘lishi kerak");

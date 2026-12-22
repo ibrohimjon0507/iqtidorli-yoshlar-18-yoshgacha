@@ -6,7 +6,7 @@ Har deployda `setup.mjs` bazadagi jadvallarni yaratadi, birinchi administratorni
 
 1. Vercel → Storage → Neon bazasi → Projects: loyiha ulanishida Production muhitini ham yoqing (prefiks `IQ`).
 2. Settings → Environment Variables, Production: `IQ_SECRET` (32+ tasodifiy belgi), `IQ_TELEGRAM_BOT`, `IQ_TELEGRAM_TOKEN`, `IQ_ADMIN_PHONE` (+998…), `IQ_ADMIN_PASSWORD` (14–200 belgi).
-3. Redeploy. Build logida `[setup]` qatorlarini tekshiring. Kirib ko‘rgach `IQ_ADMIN_PASSWORD` ni o‘chiring.
+3. Redeploy. Build logida `[setup]` qatorlarini tekshiring. Admin parolini almashtirish uchun `IQ_ADMIN_PASSWORD` ni yangilab, qayta deploy qiling. Kirib ko‘rgach uni o‘chirsa ham bo‘ladi.
 4. Ariza qabulini ochish: `IQ_NOTICE`, `IQ_CONSENT_VERSION`, `IQ_INTAKE=approved`, so‘ng yana Redeploy.
 
 Quyida qo‘lda ulash tartibi berilgan.
