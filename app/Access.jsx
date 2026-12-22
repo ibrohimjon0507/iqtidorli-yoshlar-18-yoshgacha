@@ -6,6 +6,7 @@ import {
   Dumbbell,
   HandHeart,
   KeyRound,
+  MonitorPlay,
   Lock,
   Send,
   ShieldCheck,
@@ -15,10 +16,11 @@ import { closed, minPass, roles } from "../lib/engine.mjs";
 
 export const kinds = {
   oila: ["Ota-ona", "Ariza, davomat va murabbiy bilan aloqa", Users],
-  bola: ["Farzand", "O‘z davomati, natijalari va jadvali", Baby],
+  bola: ["Iqtidorli yosh", "O‘z davomati, natijalari va jadvali", Baby],
   ustoz: ["Trener-murabbiy", "Guruh jurnali, davomat va natijalar", Dumbbell],
   homiy: ["Homiy", "Homiylik va kurs hisobotlari", HandHeart],
   jamoa: ["Biz uchun", "Loyiha jamoasi va mas’ul xodimlar", ShieldCheck],
+  demo: ["Namuna", "Taqdimot uchun tayyor kabinetlar", MonitorPlay],
 };
 // "90 123 45 67" and "998901234567" both become +998901234567.
 export const loginId = (v) => {
@@ -77,7 +79,7 @@ export function Login({ s, kind, admin, busy, run, go, link, tel, Tel, otp, Otp,
         </div>
       </section>
     );
-  const kid = kind === "bola" && !admin;
+  const kid = ["bola", "demo"].includes(kind) && !admin;
   const family = kind === "oila" && !admin;
   const password = kid || (s.passwordLogin && !viaBot);
   return (
@@ -114,14 +116,14 @@ export function Login({ s, kind, admin, busy, run, go, link, tel, Tel, otp, Otp,
               autoCapitalize="none"
               maxLength={40}
               inputMode={kid ? "text" : "tel"}
-              placeholder={kid ? "ali-1234" : "+998"}
+              placeholder={kind === "demo" ? "trener-demo" : kid ? "ali-1234" : "+998"}
             />
           </label>
           <Password label="Parol" />
           <button className="blue" disabled={busy}>
             Kirish
           </button>
-          {kid && <p>Login va parolni ota-onangiz o‘z kabinetidan ochib beradi.</p>}
+          {kind === "bola" && <p>Login va parolni ota-onangiz o‘z kabinetidan ochib beradi.</p>}
           {family && (
             <button type="button" className="text" onClick={() => bot(true)}>
               Parolim yo‘q yoki esimda emas · Telegram orqali
@@ -217,7 +219,7 @@ export function KidAccess({ s, run, busy }) {
                 {a.first} {a.last}
                 {login && " · " + login}
               </span>
-              <span className="row">
+              <span className="row" hidden={s.demo}>
                 <button className="soft" onClick={() => set(edit === a.id ? "" : a.id)}>
                   {login ? "Parolni almashtirish" : "Kabinet ochish"}
                 </button>
@@ -277,7 +279,7 @@ export function KidAccess({ s, run, busy }) {
 }
 export function OwnPassword({ s, run, busy }) {
   const role = s.user?.role;
-  if (!role || role === "admin") return null;
+  if (!role || role === "admin" || s.demo) return null;
   const ask = s.user.password && role !== "oila";
   return (
     <details className="box">
@@ -309,6 +311,7 @@ export function OwnPassword({ s, run, busy }) {
 }
 export function SignInMode({ s, run, busy }) {
   const off = s.passwordLogin;
+  if (s.demo) return null;
   return (
     <div className="box">
       <h3>Kirish usuli</h3>

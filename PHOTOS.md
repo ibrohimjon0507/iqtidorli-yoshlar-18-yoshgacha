@@ -35,3 +35,5 @@ web-design · https://images.unsplash.com/photo-1781606989061-420b8dda8a17 https
 mosaic · https://images.unsplash.com/photo-1622227920933-7fcd7377703f https://unsplash.com/@raimondklavins https://unsplash.com/photos/blue-orange-and-white-floral-textile-Ql6JhGdbQg0
 
 running · https://images.unsplash.com/photo-1759674861540-afed9f86f94a https://unsplash.com/@pierreantoinef https://unsplash.com/photos/runners-in-motion-during-a-race-W2pBsQaT6FQ
+
+cybersecurity · Loyiha uchun chizilgan original illyustratsiya (foto emas).

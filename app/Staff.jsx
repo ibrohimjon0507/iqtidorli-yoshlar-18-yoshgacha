@@ -4,7 +4,7 @@ export default function Staff({ s, run, busy }) {
   const [role, set] = useState("ish");
   return (
     <>
-      <form
+      {!s.demo && <form
         className="editor box signin"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -91,20 +91,20 @@ export default function Staff({ s, run, busy }) {
         <button className="blue" disabled={busy}>
           Foydalanuvchi qo‘shish
         </button>
-      </form>
+      </form>}
       {s.staff?.map((x) => (
         <div className="card" key={x.phone}>
           <b>
             {roles[x.profile.role]} · {x.phone}
           </b>
           <p>
-            {x.profile.child && x.profile.child.split("|").slice(0, 2).join(" ")}{" "}
+            {x.profile.name || x.profile.child && x.profile.child.split("|").slice(0, 2).join(" ")}{" "}
             {regions[x.profile.r]} {x.profile.town}{" "}
             {x.profile.groups
               ?.map((id) => s.groups.find((g) => g.id === id)?.name)
               .join(", ")}
           </p>
-          {x.profile.role !== "admin" && (
+          {x.profile.role !== "admin" && !s.demo && (
             <button
               className="soft"
               disabled={busy}

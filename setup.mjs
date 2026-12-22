@@ -3,6 +3,7 @@
 import postgres from "postgres";
 import { readFileSync } from "node:fs";
 import { password, matches, staffReady } from "./lib/auth.mjs";
+import { accounts } from "./lib/demo.mjs";
 import { connect } from "./lib/telegram.mjs";
 const env = process.env;
 const url = env.IQ_DATABASE_URL_UNPOOLED || env.IQ_DATABASE_URL;
@@ -12,7 +13,7 @@ else {
   try {
     await sql.unsafe(readFileSync(new URL("schema.sql", import.meta.url), "utf8")).simple();
     console.log("[setup] Jadvallar tayyor");
-    const [admin] = await sql`select 1 from iq_staff where profile->>'role'='admin' limit 1`;
+    const [admin] = await sql`select 1 from iq_staff where profile->>'role'='admin' and profile->'demo' is null limit 1`;
     const phone = env.IQ_ADMIN_PHONE?.replace(/[\s()-]/g, ""),
       pass = env.IQ_ADMIN_PASSWORD?.trim();
     if (pass !== env.IQ_ADMIN_PASSWORD) console.log("[setup] IQ_ADMIN_PASSWORD atrofidagi bo‘sh joy olib tashlandi");
@@ -34,6 +35,11 @@ else {
       if (!made.length) throw Error("IQ_ADMIN_PHONE boshqa xodimga biriktirilgan");
       console.log("[setup] Birinchi administrator yaratildi");
     }
+    for (const { login, hash, profile } of accounts)
+      await sql`insert into iq_staff(phone,hash,profile) values(${login},${hash},${sql.json(profile)})
+        on conflict(phone) do update set hash=excluded.hash,profile=excluded.profile,version=gen_random_uuid()
+        where iq_staff.profile->'demo' is not null and (iq_staff.hash<>excluded.hash or iq_staff.profile<>excluded.profile)`;
+    console.log("[setup] Namuna kabinetlar tayyor");
   } finally {
     await sql.end();
   }

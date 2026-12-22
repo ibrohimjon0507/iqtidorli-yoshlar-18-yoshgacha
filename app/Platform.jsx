@@ -49,6 +49,7 @@ import {
   House,
   Eye,
 } from "lucide-react";
+import { Guide, DemoBar, hints, actions } from "./Guide";
 import { Login, KidAccess, OwnPassword, SignInMode, kinds } from "./Access";
 import {
   regions,
@@ -1746,12 +1747,17 @@ export default function Platform() {
     );
     return (
       <>
+        <DemoBar s={s} busy={busy} run={run} />
         <div className="head">
-          <h2>{role === "oila" ? "Ota-ona" : role === "ustoz" ? "Trener-murabbiy" : roles[role]} kabineti</h2>
+          <h2>{role === "oila" ? "Ota-ona" : role === "ustoz" ? "Trener-murabbiy" : role === "admin" && s.demo ? "Super admin" : roles[role]} kabineti</h2>
           <button className="soft" onClick={() => run("logout")}>
             Chiqish <LogOut />
           </button>
         </div>
+        {s.user?.name && (
+          <p className="iq-name" translate="no">{s.user.name}</p>
+        )}
+        <Guide role={role} />
         {role === "oila" && <Family s={s} busy={busy} run={run} />}
         {role === "bola" && <Family s={s} busy={busy} run={run} self />}
         {role === "oila" && <KidAccess s={s} busy={busy} run={run} />}
@@ -1907,15 +1913,15 @@ export default function Platform() {
   function admin() {
     const tabs = [
       ["umumiy", "Umumiy ko‘rinish", LayoutDashboard],
-      ["tahlil", "Tahlil va statistika", Layers],
-      ["arizalar", "Arizalar", FileText],
       ["togaraklar", "To‘garaklar", GraduationCap],
+      ["xodimlar", "Foydalanuvchilar", Users],
+      ["arizalar", "Arizalar", FileText],
+      ["tahlil", "Tahlil va statistika", Layers],
       ["hududlar", "Hududlar", MapIcon],
       ["hamkorlar", "Hamkorlar", HandHeart],
       ["murojaatlar", "Murojaatlar", MessageSquare],
-      ["sozlamalar", "Sozlamalar", Settings],
-      ["xodimlar", "Xodimlar", Users],
       ["kashfiyotlar", "Bizning kashfiyotlarimiz", Trophy],
+      ["sozlamalar", "Sozlamalar", Settings],
       ["tarix", "Amallar tarixi", History],
     ];
     const count = (st) => s.apps.filter((x) => x.status === st).length;
@@ -1950,6 +1956,18 @@ export default function Platform() {
       xodimlar: <Staff s={s} run={run} busy={busy} />,
       umumiy: (
         <>
+          <div className="iq-quick">
+            {[
+              ["togaraklar", "To‘garak qo‘shish", GraduationCap],
+              ["xodimlar", s.demo ? "Foydalanuvchilar" : "Foydalanuvchi qo‘shish", Users],
+              ["hududlar", "Hududni ochish", MapIcon],
+              ["tahlil", "Statistikani ko‘rish", Layers],
+            ].map(([k, label, Icon]) => (
+              <button key={k} className="soft" onClick={() => Tab(k)}>
+                <Icon size={19} /> {label}
+              </button>
+            ))}
+          </div>
           <div className="kpis">
             {kpi.map(([Icon, k, v]) => (
               <div key={k} className="kpi">
@@ -1981,7 +1999,7 @@ export default function Platform() {
               {audit.slice(0, 6).map((x, i) => (
                 <div key={i} className="line">
                   <span>
-                    {roles[x.role]} · {x.op}
+                    {roles[x.role]} · {actions[x.op] || x.op}
                   </span>
                   <small>{stamp(x.at)}</small>
                 </div>
@@ -2178,7 +2196,7 @@ export default function Platform() {
           {audit.map((x, i) => (
             <div key={i} className="line">
               <span>
-                {roles[x.role]} · {x.op}
+                {roles[x.role]} · {actions[x.op] || x.op}
               </span>
               <small>{stamp(x.at)}</small>
             </div>
@@ -2206,6 +2224,7 @@ export default function Platform() {
         </aside>
         <section className="pane" key={tab}>
           <h3 className="pane-title">{tabs.find((x) => x[0] === tab)[1]}</h3>
+          <p>{hints[tab]}</p>
           {pane[tab]}
         </section>
       </div>

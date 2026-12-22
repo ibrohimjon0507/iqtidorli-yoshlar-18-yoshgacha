@@ -1,0 +1,62 @@
+// Short plain-language help shown at the top of each cabinet.
+const steps = {
+  oila: ["To‘garak tanlang va ariza yuboring.", "Taklif kelsa, «Qabul qilaman» tugmasini bosing.", "Davomatni shu yerda kuzating, murabbiyga yozing."],
+  bola: ["Darslaring va davomating taqvimda ko‘rinadi.", "Yashil kun — darsda bo‘lgansan.", "Murabbiy yozgan maqsad va natijalar pastda."],
+  ustoz: ["Guruh va dars sanasini tanlang.", "Har bir bola yonida davomatni belgilang.", "«Belgilanganlarni saqlash» tugmasini bosing."],
+  homiy: ["«Ehtiyojlarni ko‘rish» orqali guruh tanlang.", "Taklif yuboring, moliya mas’uli shartnoma tuzadi.", "Davomat va natijalarni shu yerda kuzating."],
+};
+export const hints = {
+  umumiy: "Loyihaning hozirgi holati bir qarashda.",
+  togaraklar: "Yangi to‘garak qo‘shing, uni ochiq yoki yopiq qiling.",
+  xodimlar: "Kim saytga kira olishini shu yerda belgilaysiz.",
+  arizalar: "Kelgan arizalarni qidiring va yuklab oling.",
+  tahlil: "Hudud, guruh va oy bo‘yicha hisobot.",
+  hududlar: "Viloyat ustidagi tugma uni saytda ochadi yoki yopadi.",
+  hamkorlar: "Homiylar va hamkor markazlar ro‘yxati.",
+  murojaatlar: "Foydalanuvchilar yozgan savollar.",
+  kashfiyotlar: "Bolalar yutuqlarini saytda e’lon qiling.",
+  sozlamalar: "Kirish usuli va muddatlar.",
+  tarix: "Kim, qachon, nima qilgani.",
+};
+export const actions = {
+  apply: "Ariza yubordi", offer: "Joy taklif qildi", accept: "Taklifni qabul qildi",
+  other: "Boshqa guruh so‘radi", cancel: "Arizani qaytardi", move: "Ko‘chirishni so‘radi",
+  finish: "Arizani yakunladi", roll: "Davomat belgiladi", progress: "Natija yozdi",
+  bill: "Hisob yaratdi", confirm: "Hisobni tasdiqladi", dispute: "E’tiroz bildirdi",
+  resolve: "Hisobni qayta hisobladi", pay: "To‘lovni kiritdi", pledge: "Homiylik taklif qildi",
+  contract: "Shartnoma tuzdi", revoke: "Taklifni qaytardi", center: "Markaz qo‘shdi",
+  approve: "Markazni tasdiqladi", ticket: "Murojaat yubordi", reply: "Murojaatga javob berdi",
+  message: "Xabar yozdi", saveGroup: "To‘garakni saqladi", group: "To‘garakni ochdi yoki yopdi",
+  area: "Hududni ochdi yoki yopdi", settings: "Muddatlarni o‘zgartirdi", signin: "Kirish usulini o‘zgartirdi",
+  invite: "Foydalanuvchi qo‘shdi", removeStaff: "Kirish huquqini bekor qildi",
+  child: "Farzand kabinetini ochdi", childOff: "Farzand kabinetini yopdi", password: "Parolini almashtirdi",
+  saveDiscovery: "Yutuqni saqladi", hideDiscovery: "Yutuqni yashirdi",
+};
+export function Guide({ role }) {
+  if (!steps[role]) return null;
+  return (
+    <ol className="iq-guide">
+      {steps[role].map((x) => (
+        <li key={x}>{x}</li>
+      ))}
+    </ol>
+  );
+}
+export function DemoBar({ s, run, busy }) {
+  if (!s.demo) return null;
+  return (
+    <div className="iq-demo">
+      <span>
+        <b>NAMUNA</b> Barcha ism va raqamlar o‘ylab topilgan. O‘zgarishlar
+        haqiqiy bazaga yozilmaydi.
+      </span>
+      <button
+        className="soft"
+        disabled={busy}
+        onClick={() => confirm("Namuna boshlang‘ich holatga qaytarilsinmi?") && run("demoReset", "demo", {})}
+      >
+        Boshidan boshlash
+      </button>
+    </div>
+  );
+}

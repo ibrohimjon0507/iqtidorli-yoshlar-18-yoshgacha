@@ -1,4 +1,5 @@
 import { manage, kid, ownPassword } from "../../lib/staff.mjs";
+import * as demo from "../../lib/demo.mjs";
 import { NextResponse } from "next/server";
 import postgres from "postgres";
 import { initial, expire } from "../../lib/engine.mjs";
@@ -22,6 +23,33 @@ const flags = () => ({
   notice: process.env.IQ_NOTICE || "",
   version: process.env.IQ_CONSENT_VERSION || "",
 });
+// Demo accounts work only with iq_demo and never reach the code below.
+async function sample(tx, user, { op, id, p, rev }) {
+  let s = expire(await demo.load(tx));
+  if (op !== "read") {
+    try {
+      if (["invite", "removeStaff", "signin", "password", "child", "childOff"].includes(op))
+        throw Error("Namuna rejimida bu amal o‘chirilgan");
+      if (op === "demoReset") s = demo.build();
+      else s = execute(s, user, { op, id, p, rev }, true);
+    } catch (e) {
+      return reply(
+        { error: e instanceof TypeError || e instanceof RangeError ? "Maydonlarni tekshiring" : e.message },
+        409,
+      );
+    }
+    await demo.save(tx, s);
+  }
+  const out = { ...view(s, user), ...demo.flags };
+  out.user = { ...out.user, name: user.name, password: true };
+  if (user.role === "admin")
+    out.staff = demo.accounts.map((a) => ({ phone: a.login, profile: a.profile }));
+  if (user.role === "oila")
+    out.kids = Object.fromEntries(
+      demo.accounts.filter((a) => out.apps.some((x) => x.child === a.profile.child)).map((a) => [a.profile.child, a.login]),
+    );
+  return reply(out);
+}
 export async function POST(req) {
   try {
     if (
@@ -77,10 +105,11 @@ export async function POST(req) {
             ...row.profile,
             role: row.profile?.role || "oila",
             password: !!row.profile || undefined,
-            phone: row.phone,
+            phone: (row.profile?.demo && row.profile.phone) || row.phone,
             actor: digest(row.phone).slice(0, 18),
           };
       }
+      if (user?.demo) return await sample(tx, user, cmd);
       const write = cmd.op !== "read";
       if (write && !user)
         return reply({ error: "Kabinetga qayta kiring" }, 401);
@@ -123,7 +152,7 @@ export async function POST(req) {
         await tx`insert into iq_events(actor,action,record) values(${user.actor},${cmd.op},${write ? (cmd.id ?? "settings") : null})`;
       const staff =
         user?.role === "admin"
-          ? await tx`select phone,profile from iq_staff order by phone`
+          ? await tx`select phone,profile from iq_staff where profile->'demo' is null order by phone`
           : undefined;
       const out = { ...view(s, user), ...flags(), staff };
       if (user) {

@@ -2068,3 +2068,13 @@ a.contact:hover {
 .iq-doors svg{color:#185abd}
 .iq-doors b{font-size:20px;color:#112f54}
 .iq-doors small{font-weight:500;color:#4c6382}
+
+.iq-guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 24px;padding:0;list-style:none;counter-reset:g}
+.iq-guide li{counter-increment:g;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#f2f7fd}
+.iq-guide li::before{content:counter(g);flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#185abd;color:#fff;font-weight:750}
+.iq-demo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:22px;padding:12px 18px;border-radius:16px;background:#fff1d6;color:#5b3a00}
+.iq-demo b{margin-right:8px}
+.iq-name{margin:-6px 0 18px;font-size:19px;font-weight:700}
+.iq-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:20px}
+.iq-quick button{display:flex;gap:10px;align-items:center;justify-content:center;padding:14px}
+[hidden]{display:none!important}
