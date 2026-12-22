@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Copy, Eye, EyeOff, KeyRound, Lock, RefreshCw } from "lucide-react";
+import { Copy, Eye, EyeOff, Lock, LogIn, RefreshCw } from "lucide-react";
 import { Password } from "./Access";
 import { Avatar } from "./Avatar";
 const groups = [
@@ -16,7 +16,7 @@ const place = (role) => (groups.some(([k]) => k === role) ? role : "jamoa");
 const door = (x) =>
   x.demo ? "demo" : ["oila", "bola", "ustoz", "homiy"].includes(x.role) ? x.role : "jamoa";
 const MINUTES = 5;
-export function Vault({ s, request, link }) {
+export function Vault({ s, request, link, run }) {
   const [list, set] = useState(null),
     [error, fail] = useState(""),
     [busy, wait] = useState(false),
@@ -99,7 +99,7 @@ export function Vault({ s, request, link }) {
       <header>
         <div>
           <h2>Login va parollar</h2>
-          <p>Bu yerda siz bergan parollar turadi. Odam parolini o‘zi almashtirsa, u ko‘rinmaydi, kerak bo‘lsa yangisini berasiz.</p>
+          <p>Bu yerda siz bergan parollar turadi. Odam parolini o‘zi almashtirsa, u ko‘rinmaydi, kerak bo‘lsa yangisini berasiz. «Kirish» tugmasi odamning panelini parolsiz ochadi.</p>
         </div>
         <button className="soft" onClick={() => { secret.current = ""; show({}); showAll(false); set(null); }}><Lock size={18} /> Yopish</button>
       </header>
@@ -164,6 +164,11 @@ export function Vault({ s, request, link }) {
                     )}
                   </div>
                   <span className="row">
+                    {!x.me && !x.pending && (x.role !== "admin" || x.demo) && (
+                      <button className="blue" disabled={busy} onClick={() => run("enterAs", "visit", { login: x.login, pass: secret.current })}>
+                        <LogIn size={17} /> Kirish
+                      </button>
+                    )}
                     {x.pass && (
                       <>
                         <button className="soft" aria-label={open ? "Yashirish" : "Ko‘rsatish"} title={open ? "Yashirish" : "Ko‘rsatish"} onClick={() => show({ ...shown, [x.login]: !shown[x.login] })}>

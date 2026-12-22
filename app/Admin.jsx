@@ -372,7 +372,7 @@ export function Admin({ s, run, busy, open, xlsx, stamp, tab, Tab, site, link })
     arizalar: () => <Requests s={s} xlsx={xlsx} />,
     xodimlar: () => (
       <>
-        <p className="adm-vault">{link("riz", "Hamma login va parollar", "soft")}</p>
+        <p className="adm-vault">{link("riz", "Istalgan panelga kirish va parollar", "soft")}</p>
         <People s={s} run={run} busy={busy} />
       </>
     ),

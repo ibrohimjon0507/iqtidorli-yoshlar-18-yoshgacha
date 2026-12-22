@@ -1,5 +1,6 @@
 import { LIMIT, readAvatar, saveAvatar } from "../../lib/avatar.mjs";
 import { register } from "../../lib/register.mjs";
+import { allowed, begin, dress, end, person } from "../../lib/visit.mjs";
 import { people, secret } from "../../lib/people.mjs";
 import { demoKeys, listVault, unlock } from "../../lib/vault.mjs";
 import { kid, ownPassword } from "../../lib/staff.mjs";
@@ -95,7 +96,7 @@ async function sample(tx, user, { op, id, p, rev }) {
         rows.filter((x) => out.apps.some((a) => a.child === x.profile.child)).map((x) => [x.profile.child, x.phone]),
       );
   }
-  return reply(out);
+  return reply(user.visit ? await dress(tx, user, out) : out);
 }
 export async function POST(req) {
   try {
@@ -107,7 +108,7 @@ export async function POST(req) {
       return reply({ error: "Ruxsat yo‘q" }, 403);
     const raw = await req.text();
     if (raw.length > LIMIT + 1000) return reply({ error: "Hajm katta" }, 413);
-    const cmd = JSON.parse(raw);
+    let cmd = JSON.parse(raw);
     if (raw.length > 16000 && cmd.op !== "avatar")
       return reply({ error: "Hajm katta" }, 413);
     if (!sql)
@@ -151,16 +152,30 @@ export async function POST(req) {
       let user;
       if (token && staffReady()) {
         const [row] =
-          await tx`select s.phone,s.version,f.profile from iq_sessions s left join iq_staff f on s.phone=f.phone where s.token=${digest(token)} and s.expires>now() and s.version is not distinct from f.version for update of s`;
+          await tx`select s.phone,s.version,s.acting,s.acting_until>now() as visiting,f.profile from iq_sessions s left join iq_staff f on s.phone=f.phone where s.token=${digest(token)} and s.expires>now() and s.version is not distinct from f.version for update of s`;
         if (row && !row.profile?.pending && (row.profile || intake()))
+          user = person(row.phone, row.profile);
+        const boss = user;
+        let guest;
+        try {
+          if (cmd.op === "leaveAs") {
+            await end(tx, token);
+            cmd = { op: "read" };
+          } else if (cmd.op === "enterAs") {
+            guest = await begin(tx, boss, token, row?.visiting, cmd.p);
+            cmd = { op: "read" };
+          } else if (row?.visiting && row.acting)
+            [guest] = await tx`select phone,profile from iq_staff where phone=${row.acting}`;
+        } catch (e) {
+          return reply({ error: e.message }, 409);
+        }
+        if (boss && allowed(boss, guest))
           user = {
-            ...row.profile,
-            role: row.profile?.role || "oila",
-            password: !!row.profile || undefined,
-            phone: (row.profile?.demo && row.profile.phone) || row.phone,
-            login: row.phone,
-            actor: digest(row.phone).slice(0, 18),
+            ...person(guest.phone, guest.profile),
+            visit: { boss, readonly: !guest.profile.demo },
           };
+        if (user?.visit?.readonly && cmd.op !== "read")
+          return reply({ error: "Ko‘rish rejimida o‘zgartirib bo‘lmaydi" }, 403);
       }
       if (user?.demo) return await sample(tx, user, cmd);
       const write = cmd.op !== "read";
@@ -212,7 +227,7 @@ export async function POST(req) {
         await tx`update iq_records set data=${tx.json(s)} where id=1`;
       }
       if (user)
-        await tx`insert into iq_events(actor,action,record) values(${user.actor},${cmd.op},${write ? (cmd.id ?? "settings") : null})`;
+        await tx`insert into iq_events(actor,action,record) values(${(user.visit?.boss || user).actor},${user.visit ? "view-as" : cmd.op},${write ? (cmd.id ?? "settings") : null})`;
       const staff =
         user?.role === "admin"
           ? await tx`select phone,profile from iq_staff where profile->'demo' is null order by phone`
@@ -232,7 +247,7 @@ export async function POST(req) {
           out.kids = Object.fromEntries(rows.map((r) => [r.child, r.phone]));
         }
       }
-      return reply(out);
+      return reply(user?.visit ? await dress(tx, user, out) : out);
     });
   } catch {
     return reply({ error: "Xizmat vaqtincha mavjud emas" }, 503);

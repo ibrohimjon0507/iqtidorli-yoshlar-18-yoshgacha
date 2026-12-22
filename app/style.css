@@ -2316,3 +2316,14 @@ a.adm-add{display:inline-flex}
 .vault small{color:#4c6382}.vault article .soft{min-height:42px;padding:0 14px}.adm-vault{margin:0 0 16px}.adm-vault a{display:inline-flex}
 @media(max-width:767px){.vault>header{flex-direction:column}.vault article{grid-template-columns:42px minmax(0,1fr)}.vault article>div:nth-child(3),.vault article .row{grid-column:2}}
 @media print{.vault{display:none}}
+
+.visit{position:sticky;top:0;z-index:30;display:flex;gap:14px;align-items:center;padding:10px clamp(14px,4vw,48px);background:#112f54;color:#fff}
+header.site~.visit{top:84px}
+.visit>span{display:grid;line-height:1.25}.visit small{color:#cfe0f5}
+.visit select{margin-left:auto;min-height:44px;max-width:300px;padding:0 14px;border:0;border-radius:14px;background:#fff;color:#112f54;font-weight:650}
+.visit button{display:flex;gap:8px;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:#dcf57d;color:#112f54}
+.showcase{margin-bottom:44px}.vault article .blue{min-height:42px;padding:0 16px}
+@media(max-width:767px){header.site~.visit{top:72px}.visit{flex-wrap:wrap;gap:8px 12px}.visit>span{flex:1}.visit select{order:3;flex:1 1 100%;max-width:none;margin:0}}
+
+.showcase>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:767px){.showcase>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.showcase button{padding:18px 16px}}

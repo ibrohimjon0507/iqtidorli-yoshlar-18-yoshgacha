@@ -85,6 +85,7 @@ import { Discoveries, DiscoveryEditor } from "./Discoveries";
 import { Family, Reports } from "./Dashboards";
 import { Admin } from "./Admin";
 import { Vault } from "./Vault";
+import { Showcase, VisitBar } from "./Visit";
 import { CoachPanel, ParentPanel, SponsorPanel } from "./Panels";
 import { Register } from "./Register";
 import { Control } from "./Control";
@@ -446,6 +447,8 @@ export default function Platform() {
     B(true);
     E("");
     try {
+      if (op === "logout" && s.acting) op = "leaveAs";
+      const visit = ["enterAs", "leaveAs"].includes(op);
       if (op === "logout") {
         await request({ op });
         window.location.replace("/");
@@ -477,7 +480,10 @@ export default function Platform() {
       O(true);
       Phone(next.user?.phone || "");
       Role(next.user?.role || "oila");
-      if (
+      if (visit) {
+        Tab("umumiy");
+        go(op === "leaveAs" ? "riz" : next.user.role, false, true);
+      } else if (
         next.user &&
         (signin ||
           location.pathname.startsWith("/kirish") ||
@@ -505,7 +511,7 @@ export default function Platform() {
         M("");
         R("kirish");
       }
-      if (!["read", "verify", "enter", "register"].includes(op)) {
+      if (!["read", "verify", "enter", "register", "enterAs", "leaveAs"].includes(op)) {
         M("");
         flash("Saqlandi");
       }
@@ -2161,7 +2167,12 @@ export default function Platform() {
       case "guruh":
         return detail(get(id));
       case "riz":
-        return <Vault s={s} request={request} link={link} />;
+        return (
+          <>
+            <Showcase s={s} run={run} busy={busy} />
+            <Vault s={s} request={request} link={link} run={run} />
+          </>
+        );
       case "royxat":
         return (
           <Register {...{ s, run, busy, go, link, otp, Otp, pin, Pin }} kind={id || ""} key={id || "who"} />
@@ -2307,6 +2318,7 @@ export default function Platform() {
           <button onClick={() => run("read")}>Qayta urinish</button>
         </div>
       )}
+      <VisitBar s={s} run={run} busy={busy} />
       <main key={route} className={"wrap " + (page ? "inside" : "")}>
         {page && (
           <button
