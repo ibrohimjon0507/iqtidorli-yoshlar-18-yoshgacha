@@ -2,42 +2,61 @@
 import { useState } from "react";
 import { BadgeCheck, Eye, KeyRound, ShieldAlert } from "lucide-react";
 import { fixable, today } from "../lib/engine.mjs";
-import { marks } from "../lib/reports.mjs";
-import { MonthTable } from "./Journal";
+import { marks, proof } from "../lib/reports.mjs";
+import { MonthTable, Proof } from "./Journal";
+import { LessonPhoto } from "./Photo";
 const nice = (d) => d.split("-").reverse().join(".");
-// Read-only journal: marks can be written only from the coach's cabinet.
-function Watch({ s }) {
-  const [group, pick] = useState(""),
-    [month, set] = useState(today().slice(0, 7));
-  const list = s.apps.filter((a) => a.group && a.roll?.length);
-  const groups = s.groups.filter((g) => list.some((a) => a.group === g.id));
-  const g = groups.find((x) => x.id === group) || groups[0];
-  if (!g) return null;
-  return (
-    <section className="adm-watch">
-      <div className="adm-tools">
-        <select aria-label="Guruh" value={g.id} onChange={(e) => pick(e.target.value)}>
-          {groups.map((x) => (
-            <option key={x.id} value={x.id}>{x.name} · {x.time}</option>
-          ))}
-        </select>
-        <input aria-label="Oy" type="month" max={today().slice(0, 7)} value={month} onChange={(e) => e.target.value && set(e.target.value)} />
-        <ViewOnly />
-      </div>
-      <MonthTable list={list.filter((a) => a.group === g.id)} month={month} />
-    </section>
-  );
-}
 export const ViewOnly = () => (
   <span className="iq-view">
     <Eye size={17} /> Faqat ko‘rish
   </span>
 );
 // Administrator: how much of each coach's attendance is confirmed by others.
-export function Control({ s, run, busy }) {
-  const { groups = [], disputes = [] } = s.control || {};
+export function Control({ s, run, busy, request }) {
+  const [id, pick] = useState(""),
+    [month, set] = useState(today().slice(0, 7));
+  const all = s.control || { groups: [], disputes: [] };
+  const g = s.groups.find((x) => x.id === id);
+  const kids = s.apps.filter((a) => a.group === id && a.roll?.length);
+  const rows = all.groups.filter((x) => !id || x.id === id);
+  const disputes = all.disputes.filter((x) => !id || x.group === id);
+  const photos = (s.photos || []).filter((x) => x.group === id).sort((a, b) => b.date.localeCompare(a.date));
+  const sum = (k) => rows.reduce((v, x) => v + x[k], 0);
   return (
     <>
+      <div className="club-pick">
+        <label>
+          To‘garak
+          <select value={id} onChange={(e) => pick(e.target.value)}>
+            <option value="">Hamma to‘garaklar</option>
+            {s.groups.map((x) => (
+              <option key={x.id} value={x.id}>{x.name + " · " + x.teacher}</option>
+            ))}
+          </select>
+        </label>
+        {g && (
+          <label>
+            Oy
+            <input type="month" max={today().slice(0, 7)} value={month} onChange={(e) => e.target.value && set(e.target.value)} />
+          </label>
+        )}
+        <ViewOnly />
+      </div>
+      {g && (
+        <div className="club-now">
+          <img src={"/topics/" + g.photo + ".jpg"} alt="" />
+          <div>
+            <h3>{g.name}</h3>
+            <p><span translate="no">{g.teacher}</span>, {g.days.join(", ")}, {g.time}</p>
+          </div>
+        </div>
+      )}
+      <dl className="adm-strip">
+        {[["«Keldi» belgisi", sum("present")], ["Tasdiqlangan", sum("confirmed")], ["Tasdiq kutilmoqda", sum("waiting")], ["Farq", sum("disputed")]].map(([k, v]) => (
+          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+        ))}
+      </dl>
+      {g && (kids.length ? <MonthTable list={kids} month={month} /> : <p className="adm-panel">Bu to‘garakda hali davomat yo‘q.</p>)}
       <div className="adm-panel">
         <h3>
           <ShieldAlert /> Tekshirish kerak
@@ -66,44 +85,43 @@ export function Control({ s, run, busy }) {
           </div>
         ))}
       </div>
-      <div className="table">
-        <table>
-          <thead>
-            <tr>
-              <th>Trener</th>
-              <th>«Keldi» belgisi</th>
-              <th>Tasdiqlangan</th>
-              <th>Farq</th>
-              <th>Kech kiritilgan</th>
-              <th>Tuzatilgan</th>
-            </tr>
-          </thead>
-          <tbody>
-            {groups.map((x) => (
-              <tr key={x.id}>
-                <td>
-                  <b translate="no">{x.teacher}</b>
-                  <br />
-                  <small>{x.name}</small>
-                </td>
-                <td>{x.present}</td>
-                <td>
-                  <b>{x.present ? Math.round((100 * x.confirmed) / x.present) + "%" : "—"}</b>
-                </td>
-                <td>{x.disputed}</td>
-                <td>{x.late}</td>
-                <td>{x.fixed}</td>
-              </tr>
+      {g && photos.length > 0 && (
+        <section>
+          <h3 className="adm-sub">Dars rasmlari</h3>
+          <div className="photo-grid">
+            {photos.slice(0, 6).map((x) => (
+              <figure key={x.id}>
+                <LessonPhoto x={x} request={request} />
+                <figcaption>{nice(x.date)}</figcaption>
+              </figure>
             ))}
-          </tbody>
-        </table>
-        {!groups.length && <p className="empty">Hozircha davomat yo‘q.</p>}
-      </div>
-      <p>
-        So‘nggi 30 kun. Tasdiqlangan — bola darsda ekanini kod yoki PIN bilan
-        o‘zi tasdiqlagan.
-      </p>
-      <Watch s={s} />
+          </div>
+        </section>
+      )}
+      {!g && (
+        <div className="table">
+          <table>
+            <thead>
+              <tr>
+                <th>To‘garak</th><th>«Keldi»</th><th>Tasdiqlangan</th><th>Kutilmoqda</th><th>Farq</th><th>Kech</th><th>Tuzatilgan</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((x) => (
+                <tr key={x.id}>
+                  <td><b>{x.name}</b><br /><small translate="no">{x.teacher}</small></td>
+                  <td>{x.present}</td>
+                  <td><b>{x.present ? Math.round((100 * x.confirmed) / x.present) + "%" : "—"}</b></td>
+                  <td>{x.waiting}</td><td>{x.disputed}</td><td>{x.late}</td><td>{x.fixed}</td>
+                  <td><button className="soft" onClick={() => { pick(x.id); document.querySelector(".adm")?.scrollIntoView(); }}>Ko‘rish</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!rows.length && <p className="empty">Hozircha davomat yo‘q.</p>}
+        </div>
+      )}
+      <p>So‘nggi 30 kun. Tasdiqlangan: ota-ona guruh rasmini ko‘rib «Ha» degan yoki bola kod/PIN yozgan.</p>
     </>
   );
 }
@@ -146,53 +164,48 @@ export function CheckIn({ a, run, busy }) {
     </form>
   );
 }
-// Parent: reads marks, and can only report that one looks wrong.
-export function Attest({ a, run, busy }) {
+// Parent: looks at the group picture and confirms the coach's mark.
+export function Attest({ s, a, run, busy, request }) {
   const rows = (a.roll || [])
     .filter((x) => fixable(x.date) && x.mark !== marks[3])
     .slice(-3)
     .reverse();
   if (!rows.length) return null;
   return (
-    <div className="box">
-      <div className="head">
-        <h3>So‘nggi darslar</h3>
-        <ViewOnly />
-      </div>
-      <p>Davomatni trener belgilaydi. Xato ko‘rsangiz, xabar bering, loyiha jamoasi tekshiradi.</p>
+    <div className="box attest">
+      <h3>Davomatni tasdiqlang</h3>
+      <p>Trener belgilagan, siz tasdiqlaysiz. Farzandingizni guruh rasmidan toping.</p>
       {rows.map((x) => {
         const came = x.mark === marks[0];
         const said = a.checks?.find((c) => c.date === x.date && c.by === "oila");
-        const reported = said && said.came !== came;
+        const state = proof(a, x);
+        const photo = (s.photos || []).find((y) => y.group === a.group && y.date === x.date);
+        const send = (v) => run("attest", a.id, { date: x.date, came: v });
         return (
-          <div className="iq-person" key={x.date}>
-            <div>
+          <article key={x.date}>
+            <header>
               <b>{nice(x.date)}</b>
-              <small>{x.mark}</small>
-            </div>
-            {x.judged ? (
-              <span className="tag">Tekshirilgan</span>
-            ) : reported ? (
-              <span className="row">
-                <span className="tag">Xabar yuborildi</span>
-                <button type="button" className="text" disabled={busy} onClick={() => run("attest", a.id, { date: x.date, came })}>
-                  Qaytarib olish
-                </button>
-              </span>
+              <span>Trener: {x.mark}</span>
+              {state && <Proof value={state} />}
+            </header>
+            {came && photo && state === "wait" && <LessonPhoto x={photo} request={request} />}
+            {x.judged ? null : !came ? (
+              said?.came ? (
+                <p><span className="tag">Xabar yuborildi</span> <button type="button" className="text" disabled={busy} onClick={() => send(false)}>Qaytarib olish</button></p>
+              ) : (
+                <button type="button" className="text" disabled={busy} onClick={() => confirm("Farzandingiz bu darsda bo‘lganmi?") && send(true)}>Farzandim darsda bo‘lgan, xato bor</button>
+              )
+            ) : said ? (
+              <button type="button" className="text" disabled={busy} onClick={() => send(!said.came)}>{said.came ? "Javobni «Yo‘q» ga o‘zgartirish" : "Javobni «Ha» ga o‘zgartirish"}</button>
+            ) : state === "wait" ? (
+              <div className="row">
+                <button type="button" className="blue" disabled={busy} onClick={() => send(true)}>Ha, darsda bo‘lgan</button>
+                <button type="button" className="soft" disabled={busy} onClick={() => send(false)}>Yo‘q, bo‘lmagan</button>
+              </div>
             ) : (
-              <button
-                type="button"
-                className="soft"
-                disabled={busy}
-                onClick={() =>
-                  confirm(came ? "Farzandingiz bu darsda bo‘lmaganmi?" : "Farzandingiz bu darsda bo‘lganmi?") &&
-                  run("attest", a.id, { date: x.date, came: !came })
-                }
-              >
-                Xato bor
-              </button>
+              <button type="button" className="text" disabled={busy} onClick={() => confirm("Farzandingiz bu darsda bo‘lmaganmi?") && send(false)}>Xato bor</button>
             )}
-          </div>
+          </article>
         );
       })}
     </div>

@@ -140,8 +140,7 @@ function Participant({ s, run, busy, close }) {
   if (!s.open)
     return (
       <p className="box">
-        Ariza qabuli hali yopiq. Rozilik matni tasdiqlanib, qabul ochilgach
-        ishtirokchi qo‘shiladi.
+        Ariza qabuli yopiq. Avval Sozlamalar → Ariza qabuli bo‘limidan oching.
       </p>
     );
   if (!groups.length) return <p className="box">Avval bo‘sh joyli faol guruh oching.</p>;
@@ -152,7 +151,7 @@ function Participant({ s, run, busy, close }) {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         const p = Object.fromEntries(f);
-        if (await run("participant", "staff", { ...p, phone: loginId(p.phone), consent: !!p.consent, share: !!p.share }))
+        if (await run("participant", "staff", { ...p, phone: loginId(p.phone), consent: !!p.consent, share: !!p.share, photoOk: !!p.photoOk }))
           close();
       }}
     >
@@ -202,6 +201,10 @@ function Participant({ s, run, busy, close }) {
       <label className="iq-check">
         <input type="checkbox" name="share" />
         Homiyga bolaning ismi va natijasini ko‘rsatishga ham rozi
+      </label>
+      <label className="iq-check">
+        <input type="checkbox" name="photoOk" />
+        Dars oxiridagi guruh rasmiga tushishiga ham rozi
       </label>
       <button className="blue" disabled={busy}>Qo‘shish va login berish</button>
     </form>

@@ -5,7 +5,7 @@ import {
   HandHeart, History, House, MapPinned, Medal, MessageSquare, Pencil, Plus, Settings,
   Trophy, UserPlus, Users,
 } from "lucide-react";
-import { active, free, money, regions, roles } from "../lib/engine.mjs";
+import { active, age, enabled, free, money, regions, roles } from "../lib/engine.mjs";
 import { topics } from "../lib/topics.mjs";
 import { Avatar } from "./Avatar";
 import { CatalogEditor } from "./CatalogEditor";
@@ -16,6 +16,7 @@ import { actions, hints } from "./Guide";
 import People from "./People";
 import { SignInMode } from "./Access";
 import { DemoSwitch } from "./Visit";
+import { IntakeMode } from "./Intake";
 import { Results } from "./Results";
 import { Shell } from "./Shell";
 
@@ -150,6 +151,7 @@ function Overview({ s, Tab, stamp, waiting }) {
   const hello = h < 11 ? "Xayrli tong" : h < 18 ? "Xayrli kun" : "Xayrli kech";
   const first = s.user?.name?.split(" ")[0];
   const todo = [
+    [waiting.arizalar, "arizalar", "Ariza ko‘rib chiqilmagan"],
     [waiting.xodimlar, "xodimlar", "Trener tasdig‘ingizni kutmoqda"],
     [waiting.nazorat, "nazorat", "Davomatda farq bor"],
     [waiting.murojaatlar, "murojaatlar", "Murojaatga javob berilmagan"],
@@ -299,15 +301,71 @@ function Clubs({ s, run, busy }) {
     </>
   );
 }
-function Requests({ s, xlsx }) {
+const fresh = ["Yuborildi", "Joy kutilmoqda", "Hudud kutilmoqda"];
+const asked = ["Yakunlash so‘raldi", "Ko‘chirish so‘raldi"];
+function Request({ x, s, run, busy, stamp }) {
+  const years = x.birth && age(x.birth);
+  const fits = s.groups.filter((g) => enabled(s, g) && g.r === x.r && g.d === x.d && years >= g.min && years <= g.max);
+  const [group, pick] = useState(fits.some((g) => g.id === x.group) ? x.group : fits.find((g) => free(s, g))?.id || "");
+  return (
+    <div className="request">
+      <dl>
+        {[
+          ["Yoshi", years && years + " yosh"],
+          ["Vakil", x.guardian && <span translate="no">{x.guardian}</span>],
+          ["Telefon", x.phone && <a href={"tel:" + x.phone}>{x.phone}</a>],
+          ["Manzil", x.town && x.town + ", " + x.street],
+          ["Qulay vaqt", x.days && x.days.join(", ") + "; " + (x.slots?.join(", ") || "—")],
+          ["Izoh", x.note && <span translate="no">{x.note}</span>],
+          ["Sabab", x.reason && <span translate="no">{x.reason}</span>],
+        ].filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+      {x.history && <ol>{x.history.map(([t, h], i) => <li key={i}><time>{stamp(t)}</time> <span>{h}</span></li>)}</ol>}
+      {fresh.includes(x.status) && (
+        <div className="request-act">
+          {fits.length ? (
+            <label>
+              Guruh
+              <select value={group} onChange={(e) => pick(e.target.value)}>
+                <option value="">Tanlang</option>
+                {fits.map((g) => (
+                  <option key={g.id} value={g.id} disabled={!free(s, g)}>{g.name + " · " + g.town + " · " + g.days.join(", ") + " " + g.time + " · " + free(s, g) + " joy"}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="iq-note">Yoshi, yo‘nalishi va viloyatiga mos ochiq guruh yo‘q. Avval guruh yoki hududni oching.</p>
+          )}
+          <button className="blue" disabled={busy || !group} onClick={() => run("offer", x.id, { group })}>Joy taklif qilish</button>
+          <button
+            className="soft"
+            disabled={busy}
+            onClick={() => {
+              const reason = prompt("Rad etish sababi (ota-ona ko‘radi)");
+              if (reason?.trim()) run("reject", x.id, { reason });
+            }}
+          >
+            Rad etish
+          </button>
+        </div>
+      )}
+      {x.status === "Joy taklif qilindi" && <p>Ota-ona javobi kutilmoqda. Muddat: {stamp(x.until)}</p>}
+      {asked.includes(x.status) && <button className="blue" disabled={busy} onClick={() => run("finish", x.id, {})}>So‘rovni bajarish</button>}
+    </div>
+  );
+}
+function Requests({ s, xlsx, run, busy, stamp }) {
+  const [opened, unfold] = useState("");
   const [q, find] = useState(""),
-    [status, only] = useState("");
+    [status, only] = useState(""),
+    [more, show] = useState(30);
   const statuses = [...new Set(s.apps.map((x) => x.status))];
+  const weight = (x) => (fresh.includes(x.status) ? 0 : asked.includes(x.status) ? 1 : x.status === "Joy taklif qilindi" ? 2 : active(x) ? 3 : 4);
   const list = s.apps.filter(
     (x) =>
       (!status || x.status === status) &&
       (x.id + " " + x.first + " " + x.last + " " + x.club).toLowerCase().includes(q.toLowerCase()),
-  );
+  ).sort((a, b) => weight(a) - weight(b));
   return (
     <>
       <div className="adm-tools">
@@ -332,45 +390,39 @@ function Requests({ s, xlsx }) {
           </button>
         ))}
       </div>
-      <div className="table">
-        <table>
-          <thead>
-            <tr><th>Ishtirokchi</th><th>To‘garak</th><th>Hudud</th><th>Holat</th></tr>
-          </thead>
-          <tbody>
-            {list.map((x) => (
-              <tr key={x.id}>
-                <td translate="no">
-                  <div className="adm-who">
-                    <Avatar user={{ name: x.first + " " + x.last }} size={38} />
-                    <span><b>{x.first} {x.last}</b><small>{x.id}</small></span>
-                  </div>
-                </td>
-                <td>{x.club}</td>
-                <td>{regions[x.r]}</td>
-                <td><span className="tag">{x.status}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="adm-panel requests">
+        {list.slice(0, more).map((x) => (
+          <div key={x.id} className={opened === x.id ? "on" : ""}>
+            <button type="button" aria-expanded={opened === x.id} onClick={() => unfold(opened === x.id ? "" : x.id)}>
+              <Avatar user={{ name: x.first + " " + x.last }} size={42} />
+              <span><b translate="no">{x.first} {x.last}</b><small>{x.club}</small></span>
+              <small>{regions[x.r]}</small>
+              <span className={"tag" + (fresh.includes(x.status) ? " hot" : "")}>{x.status}</span>
+              <ChevronRight size={18} />
+            </button>
+            {opened === x.id && <Request {...{ x, s, run, busy, stamp }} />}
+          </div>
+        ))}
+        {list.length > more && <button className="text" onClick={() => show(more + 50)}>Yana ko‘rsatish ({list.length - more})</button>}
         {!list.length && <p className="empty">Hozircha yozuvlar yo‘q.</p>}
       </div>
     </>
   );
 }
-export function Admin({ s, run, busy, open, xlsx, stamp, tab, Tab, site, link }) {
+export function Admin({ s, run, busy, open, xlsx, stamp, tab, Tab, site, link, request }) {
   const group = (id) => s.groups.find((g) => g.id === id);
   const waiting = {
     xodimlar: s.staff?.filter((x) => x.profile.pending).length || 0,
     nazorat: s.control?.disputes.length || 0,
     murojaatlar: s.tickets.filter((x) => !x.reply).length,
+    arizalar: s.apps.filter((x) => fresh.includes(x.status)).length,
   };
   const pane = {
     umumiy: (go) => site ? <SiteHome s={s} go={go} /> : <Overview s={s} Tab={go} stamp={stamp} waiting={waiting} />,
     togaraklar: () => <Clubs s={s} run={run} busy={busy} />,
     natijalar: () => <Results s={s} />,
-    nazorat: () => <Control s={s} run={run} busy={busy} />,
-    arizalar: () => <Requests s={s} xlsx={xlsx} />,
+    nazorat: () => <Control s={s} run={run} busy={busy} request={request} />,
+    arizalar: () => <Requests s={s} xlsx={xlsx} run={run} busy={busy} stamp={stamp} />,
     xodimlar: () => (
       <>
         <p className="adm-vault">{link("riz", "Istalgan panelga kirish va parollar", "soft")}</p>
@@ -439,6 +491,7 @@ export function Admin({ s, run, busy, open, xlsx, stamp, tab, Tab, site, link })
     ),
     sozlamalar: () => (
       <div className="adm-stack">
+        <IntakeMode s={s} run={run} busy={busy} />
         <RegisterMode s={s} run={run} busy={busy} />
         <SignInMode s={s} busy={busy} run={run} />
         <DemoSwitch s={s} busy={busy} run={run} />

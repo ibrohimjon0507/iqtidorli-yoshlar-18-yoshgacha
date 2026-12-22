@@ -10,7 +10,7 @@ const user = (login) => {
 test("Demo cabinets are filled on any day of the year and each sees its own part", () => {
   for (const day of ["2026-12-22", "2027-01-01", "2027-03-01", "2028-02-29"]) {
     const s = build(day);
-    assert.equal(view(s, user("superadmin-demo")).apps.length, 95);
+    assert.equal(view(s, user("superadmin-demo")).apps.filter((a) => a.roll.length).length, 95);
     assert.equal(view(s, user("azizbek-demo")).apps.length, 1);
     assert.equal(view(s, user("trener-demo")).apps.length, 5);
     assert.ok(view(s, user("homiy-demo")).reports[0].months.length >= 2);
@@ -29,7 +29,9 @@ test("Coach can mark today in the demo", () => {
 test("Each demo parent sees only their own child; a coach can fix a recent mark", () => {
   let s = build();
   for (const a of accounts.filter((x) => x.profile.role === "oila")) {
-    const seen = view(s, user(a.login)).apps;
+    const mine = view(s, user(a.login)).apps;
+    assert.ok(mine.every((x) => x.phone === a.profile.phone));
+    const seen = mine.filter((x) => x.roll.length);
     assert.equal(seen.length, 1);
     if (!a.profile.auto) assert.equal(seen[0].first.toLowerCase() + "-oila", a.login);
   }
@@ -102,8 +104,8 @@ test("Every course has a coach, five pupils, parents, a timetable and attendance
   assert.equal(s.groups.length, 19);
   assert.equal(new Set(accounts.map((a) => a.login)).size, accounts.length);
   assert.ok(accounts.every((a) => /^[a-z][a-z0-9-]{3,29}$/.test(a.login)));
-  assert.equal(new Set(s.apps.map((a) => a.child)).size, 95);
-  assert.equal(new Set(s.apps.map((a) => a.first + a.last)).size, 95);
+  assert.equal(new Set(s.apps.map((a) => a.child)).size, s.apps.length);
+  assert.equal(new Set(s.apps.map((a) => a.first + a.last)).size, s.apps.length);
   for (const g of s.groups) {
     const coach = accounts.filter((a) => a.profile.role === "ustoz" && a.profile.groups.includes(g.id));
     assert.equal(coach.length, 1);
@@ -115,8 +117,36 @@ test("Every course has a coach, five pupils, parents, a timetable and attendance
     assert.equal(seen.apps.length, 1);
     assert.ok(seen.apps[0].roll.length > 5 && seen.groups.some((g) => g.id === seen.apps[0].group));
   }
-  for (const a of s.apps) {
+  for (const a of s.apps.filter((x) => x.group)) {
     const g = s.groups.find((x) => x.id === a.group), n = age(a.birth);
     assert.ok(n >= g.min && n <= g.max, a.id + " " + n);
   }
+});
+test("Attendance waits for the parent, who sees the picture; others do not", () => {
+  let s = build();
+  const act = (login, op, id, p) => (s = execute(s, user(login), { op, id, p, rev: s.audit.length }, true));
+  const id = s.apps[1].id, date = s.photos[0].date;
+  const state = (who) => view(s, user(who)).apps.find((a) => a.id === id).roll.at(-1).proof;
+  assert.equal(state("trener-demo"), "wait");
+  assert.ok(view(s, user("madina-oila")).photos.some((x) => x.group === s.groups[0].id));
+  for (const who of ["homiy-demo", "sayt-demo", "madina-demo"]) assert.equal(view(s, user(who)).photos, undefined);
+  assert.ok(!view(s, user("chess-oila-1")).photos.some((x) => x.group === s.groups[0].id));
+  act("madina-oila", "attest", id, { date, came: false });
+  assert.equal(state("trener-demo"), "wait");
+  assert.equal(state("superadmin-demo"), "no");
+  act("madina-oila", "attest", id, { date, came: true });
+  assert.equal(state("trener-demo"), "yes");
+});
+test("The administrator offers a place or declines; a parent accepts", () => {
+  let s = build();
+  const act = (login, op, id, p) => (s = execute(s, user(login), { op, id, p, rev: s.audit.length }, true));
+  const x = s.apps.find((a) => a.id === "IQ-NAMUNA-ARIZA-1");
+  assert.throws(() => act("trener-demo", "offer", x.id, { group: x.group }));
+  act("superadmin-demo", "offer", x.id, { group: x.group });
+  assert.equal(s.apps.find((a) => a.id === x.id).status, "Joy taklif qilindi");
+  assert.throws(() => act("superadmin-demo", "reject", "IQ-NAMUNA-ARIZA-2", { reason: " " }));
+  act("superadmin-demo", "reject", "IQ-NAMUNA-ARIZA-2", { reason: "Joy yo‘q" });
+  assert.equal(s.apps.find((a) => a.id === "IQ-NAMUNA-ARIZA-2").status, "Qaytarildi");
+  act("madina-oila", "accept", "IQ-NAMUNA-ARIZA-6", {});
+  assert.equal(s.apps.find((a) => a.id === "IQ-NAMUNA-ARIZA-6").status, "Yo‘llanma berildi");
 });

@@ -5,7 +5,7 @@ import {
   GraduationCap, HandHeart, House, KeyRound, CalendarClock, MessagesSquare, Trophy, Users,
 } from "lucide-react";
 import { active, closed, money, shut, today } from "../lib/engine.mjs";
-import { counts, pupil } from "../lib/reports.mjs";
+import { counts, proof, pupil } from "../lib/reports.mjs";
 import { KidAccess, OwnPassword } from "./Access";
 import { Switch } from "./Admin";
 import { Desk } from "./Control";
@@ -13,11 +13,12 @@ import { Conversation, Family, ProgressForm, Reports, Summary } from "./Dashboar
 import { Guide } from "./Guide";
 import { Journal, MonthTable } from "./Journal";
 import { ContestEditor, Contests, Pupils, Results } from "./Results";
+import { PhotoStep } from "./Photo";
 import { Schedule } from "./Schedule";
 import { Shell } from "./Shell";
 const account = (s) => (s.demo ? [] : [["Hisobim", [["parol", "Parol", KeyRound]]]]);
 
-export function CoachPanel({ s, run, busy, tab, Tab }) {
+export function CoachPanel({ s, run, busy, tab, Tab, request }) {
   const [group, G] = useState(""),
     [date, D] = useState(today),
     [person, P] = useState(""),
@@ -80,6 +81,10 @@ export function CoachPanel({ s, run, busy, tab, Tab }) {
                 Dars sanasi
                 <input type="date" max={today()} value={date} onChange={(e) => D(e.target.value || today())} />
               </label>
+              <Journal key={g.id + date} {...{ g, list, date, run, busy }} write={(id) => { P(id); go("aloqa"); }} />
+              <PhotoStep key={g.id + date + "photo"} {...{ s, g, list, date, run, busy, request }} />
+              <details className="more-ways">
+                <summary>Rasmsiz tasdiqlash: kod yoki PIN</summary>
               {date === today() && s.codes?.[g.id] && (
                 <div className="iq-ways">
                   <div>
@@ -97,7 +102,7 @@ export function CoachPanel({ s, run, busy, tab, Tab }) {
                 </div>
               )}
               {pad && date === today() && <Desk list={list} run={run} busy={busy} close={() => desk(false)} />}
-              <Journal key={g.id + date} {...{ g, list, date, run, busy }} write={(id) => { P(id); go("aloqa"); }} />
+              </details>
               <Summary values={[["Guruhda", list.length], ["Qatnashdi", stats.present], ["Kelmagan", stats.absent + stats.excused], ["Qayd etildi", rows.length]]} />
             </>
           )}
@@ -206,6 +211,8 @@ export function SponsorPanel({ s, run, busy, tab, Tab, link, pledges }) {
   );
 }
 
+const pending = (a) =>
+  (a.roll || []).filter((x) => proof(a, x) === "wait").slice(-3).length;
 function Share({ s, run, busy }) {
   const seen = new Set();
   const kids = s.apps.filter((a) => a.status !== closed && !seen.has(a.child) && seen.add(a.child));
@@ -213,7 +220,8 @@ function Share({ s, run, busy }) {
   return (
     <div className="adm-stack">
       {kids.map((a) => (
-        <div className="adm-panel adm-setting" key={a.child}>
+        <div className="adm-stack" key={a.child}>
+        <div className="adm-panel adm-setting">
           <div>
             <h3>Homiyga ko‘rsatish: <span translate="no">{a.first}</span></h3>
             <p>
@@ -225,13 +233,26 @@ function Share({ s, run, busy }) {
           </div>
           <Switch on={!!a.share} busy={busy} label={"Homiyga ko‘rsatish: " + a.first} onClick={() => run("share", a.id, { on: !a.share })} />
         </div>
+        <div className="adm-panel adm-setting">
+          <div>
+            <h3>Guruh rasmi: <span translate="no">{a.first}</span></h3>
+            <p>
+              {a.photoOk
+                ? "Farzandingiz dars oxiridagi guruh rasmiga tushadi."
+                : "Trener farzandingizni rasmga olmaydi."}{" "}
+              Rasmni faqat shu guruh ota-onalari, trener va super admin ko‘radi, 14 kundan keyin o‘chadi.
+            </p>
+          </div>
+          <Switch on={!!a.photoOk} busy={busy} label={"Guruh rasmi: " + a.first} onClick={() => run("photoOk", a.id, { on: !a.photoOk })} />
+        </div>
+        </div>
       ))}
     </div>
   );
 }
-export function ParentPanel({ s, run, busy, tab, Tab, applications, extra }) {
+export function ParentPanel({ s, run, busy, tab, Tab, applications, extra, request }) {
   const [id, pick] = useState("");
-  const family = (part) => <Family {...{ s, run, busy, part, id }} setId={pick} />;
+  const family = (part) => <Family {...{ s, run, busy, part, id, request }} setId={pick} />;
   const a = s.apps.find((x) => x.id === id) || s.apps[0];
   const unread = s.apps.filter((x) => (s.messages || []).filter((m) => m.id === x.id).at(-1)?.role === "ustoz").length;
   const offers = s.apps.filter((x) => x.status === "Joy taklif qilindi").length;
@@ -242,7 +263,7 @@ export function ParentPanel({ s, run, busy, tab, Tab, applications, extra }) {
     ...account(s),
   ];
   return (
-    <Shell label="Ota-ona bo‘limlari" menu={menu} tab={tab} Tab={Tab} waiting={{ aloqa: unread, arizalar: offers }}
+    <Shell label="Ota-ona bo‘limlari" menu={menu} tab={tab} Tab={Tab} waiting={{ umumiy: s.apps.reduce((v, x) => v + pending(x), 0), aloqa: unread, arizalar: offers }}
       notes={{
         jadval: "Qaysi kuni, soat nechada va qayerda.",
         davomat: "Davomatni faqat trener belgilaydi, siz ko‘rasiz.",

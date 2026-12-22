@@ -82,6 +82,7 @@ export function Journal({ g, list, date, run, busy, write }) {
               <b translate="no">
                 {a.first} {a.last}
               </b>
+              {row(a)?.proof && <Proof value={row(a).proof} />}
               {here(a) && <small className="iq-ok">✓ O‘zi tasdiqladi</small>}
               {row(a)?.back && <small className="iq-warn">Qayta tekshiring</small>}
               {missing(a) && (
@@ -145,6 +146,8 @@ export function Journal({ g, list, date, run, busy, write }) {
     </div>
   );
 }
+const words = { yes: "Tasdiqlandi", checked: "Tekshirildi", wait: "Tasdiq kutilmoqda", no: "Farq bor", none: "Tasdiqlanmagan" };
+export const Proof = ({ value }) => <span className={"proof " + value}>{words[value]}</span>;
 export function MonthTable({ list, month }) {
   const dates = [
     ...new Set(
@@ -175,10 +178,11 @@ export function MonthTable({ list, month }) {
                     {a.first} {a.last}
                   </td>
                   {dates.map((d) => {
-                    const mark = roll.find((x) => x.date === d)?.mark;
+                    const x = roll.find((y) => y.date === d),
+                      mark = x?.mark;
                     return (
-                      <td key={d} title={mark}>
-                        <span className={"mark" + marks.indexOf(mark)}>{signs[mark] || ""}</span>
+                      <td key={d} title={x?.proof ? words[x.proof] : mark}>
+                        <span className={"mark" + marks.indexOf(mark) + (x?.proof ? " p-" + x.proof : "")}>{signs[mark] || ""}</span>
                       </td>
                     );
                   })}
@@ -191,7 +195,7 @@ export function MonthTable({ list, month }) {
           </tbody>
         </table>
       </div>
-      <small>✓ keldi, ✕ kelmadi, S sababli, – dars bo‘lmadi</small>
+      <small>✓ keldi, ✕ kelmadi, S sababli, – dars bo‘lmadi. Nuqtali hoshiya: tasdiq kutilmoqda, qizil hoshiya: farq bor.</small>
     </div>
   );
 }

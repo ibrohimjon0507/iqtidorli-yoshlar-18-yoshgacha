@@ -318,3 +318,22 @@ test("A child sees only own learning data and cannot act; only admin changes sig
   s = execute(s, admin, { op: "signin", id: "signin", p: { bot: false }, rev: 2 }, false);
   assert.equal(view(s).passwordLogin, true);
 });
+test("Applications open only with a responsible party, a full text and a confirmation", () => {
+  let s = initial();
+  const org = "Sinov tashkiloti", notice = org + " " + "matn ".repeat(30);
+  const go = (p, u = admin) => execute(structuredClone(s), u, { op: "intake", id: "intake", p, rev: s.audit.length }, false);
+  const full = { open: true, org, phone: "+998900000000", address: "Toshkent", notice, sure: true };
+  assert.throws(() => go(full, a));
+  assert.throws(() => go({ ...full, sure: false }));
+  assert.throws(() => go({ ...full, notice: "qisqa" }));
+  assert.throws(() => go({ ...full, org: "Boshqa nom" }));
+  s = go(full);
+  const first = s.intake.version;
+  s = go(full);
+  assert.equal(s.intake.version, first);
+  s = go({ ...full, notice: notice + "yangi" });
+  assert.notEqual(s.intake.version, first);
+  s = go({ open: false });
+  assert.equal(s.intake.open, false);
+  assert.equal(view(s, a).intake, undefined);
+});

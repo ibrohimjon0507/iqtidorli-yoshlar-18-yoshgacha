@@ -1,4 +1,5 @@
 import { LIMIT, readAvatar, saveAvatar } from "../../lib/avatar.mjs";
+import { PHOTO_LIMIT, dropPhoto, readPhoto, savePhoto } from "../../lib/photos.mjs";
 import { register } from "../../lib/register.mjs";
 import { allowed, begin, dress, end, person } from "../../lib/visit.mjs";
 import { people, secret } from "../../lib/people.mjs";
@@ -9,7 +10,7 @@ import { NextResponse } from "next/server";
 import postgres from "postgres";
 import { initial, expire } from "../../lib/engine.mjs";
 import { view, execute } from "../../lib/access.mjs";
-import { authenticate, enter, digest, limit, lessonCode, childPin, staffReady, intake } from "../../lib/auth.mjs";
+import { authenticate, enter, digest, intakeOpen, limit, lessonCode, childPin, staffReady, intake } from "../../lib/auth.mjs";
 const sql = process.env.IQ_DATABASE_URL
   ? postgres(process.env.IQ_DATABASE_URL, {
       max: 3,
@@ -22,11 +23,11 @@ const reply = (data, status = 200) =>
     status,
     headers: { "Cache-Control": "no-store, private" },
   });
-const flags = () => ({
+const flags = (s) => ({
   ready: staffReady(),
-  open: intake(),
-  notice: process.env.IQ_NOTICE || "",
-  version: process.env.IQ_CONSENT_VERSION || "",
+  open: intake() || !!(staffReady() && s?.intake?.open),
+  notice: (s?.intake?.open && s.intake.notice) || process.env.IQ_NOTICE || "",
+  version: (s?.intake?.open && s.intake.version) || process.env.IQ_CONSENT_VERSION || "",
 });
 const personnel = ["invite", "removeStaff", "resetPass", "participant", "approvePerson"];
 // Returns the opened list; "demoKeys" re-reads it for an already opened page.
@@ -56,13 +57,21 @@ const pins = (user, s, out) =>
   );
 const codes = (user, out) =>
   Object.fromEntries((user.groups || []).filter((id) => out.groups.some((g) => g.id === id)).map((id) => [id, lessonCode(scope(user) + id)]));
+async function showPhoto(tx, s, user, id) {
+  try {
+    return reply({ image: await readPhoto(tx, user && view(s, user).photos, user || {}, id) });
+  } catch (e) {
+    return reply({ error: e.message }, 404);
+  }
+}
 // Demo accounts work only with iq_demo and never reach the code below.
 async function sample(tx, user, { op, id, p, rev }) {
   let s = expire(await demo.load(tx));
   let issued, keys;
+  if (op === "seePhoto") return showPhoto(tx, s, user, id);
   if (op !== "read") {
     try {
-      if (["signin", "password", "child", "childOff"].includes(op))
+      if (["signin", "password", "child", "childOff", "intake"].includes(op))
         throw Error("Namuna rejimida bu amal o‘chirilgan");
       if (op === "checkin") await verifyCode(tx, s, user, { id, p });
       if (op === "checkpin") await verifyPin(tx, s, user, { id, p });
@@ -74,6 +83,8 @@ async function sample(tx, user, { op, id, p, rev }) {
         await (op === "demoClear" ? demo.clear(tx) : demo.fill(tx));
         s = await demo.load(tx);
       } else if (op === "avatar") await saveAvatar(tx, user.login, p.image);
+      else if (op === "photo") await savePhoto(tx, s, user, p);
+      else if (op === "dropPhoto") await dropPhoto(tx, s, user, id);
       else if (["vault", "demoKeys"].includes(op)) keys = await vault(tx, s, user, { op, p });
       else if (personnel.includes(op))
         issued = await people(tx, s, user, { op, p }, demo.flags);
@@ -112,9 +123,9 @@ export async function POST(req) {
     )
       return reply({ error: "Ruxsat yo‘q" }, 403);
     const raw = await req.text();
-    if (raw.length > LIMIT + 1000) return reply({ error: "Hajm katta" }, 413);
+    if (raw.length > PHOTO_LIMIT + 1000) return reply({ error: "Hajm katta" }, 413);
     let cmd = JSON.parse(raw);
-    if (raw.length > 16000 && cmd.op !== "avatar")
+    if (raw.length > ({ photo: PHOTO_LIMIT, avatar: LIMIT }[cmd.op] || 15000) + 1000)
       return reply({ error: "Hajm katta" }, 413);
     if (!sql)
       return cmd.op === "read"
@@ -158,7 +169,7 @@ export async function POST(req) {
       if (token && staffReady()) {
         const [row] =
           await tx`select s.phone,s.version,s.acting,s.acting_until>now() as visiting,f.profile from iq_sessions s left join iq_staff f on s.phone=f.phone where s.token=${digest(token)} and s.expires>now() and s.version is not distinct from f.version for update of s`;
-        if (row && !row.profile?.pending && (row.profile || intake()))
+        if (row && !row.profile?.pending && (row.profile || (await intakeOpen(tx))))
           user = person(row.phone, row.profile);
         const boss = user;
         let guest;
@@ -185,7 +196,7 @@ export async function POST(req) {
             await tx`select phone as login,profile from iq_staff where profile->'demo' is not null and profile->'pending' is null order by phone`;
           return reply({ people: list.map(({ login, profile: x }) => ({ login, name: x.name, role: x.role, topic: x.topic, club: x.club })) });
         }
-        if (user?.visit?.readonly && cmd.op !== "read")
+        if (user?.visit?.readonly && !["read", "seePhoto"].includes(cmd.op))
           return reply({ error: "Ko‘rish rejimida o‘zgartirib bo‘lmaydi" }, 403);
       }
       if (user?.demo) return await sample(tx, user, cmd);
@@ -199,20 +210,26 @@ export async function POST(req) {
         : await tx`select data from iq_records where id=1`;
       let s = expire(record?.data || initial());
       let issued, keys;
+      if (cmd.op === "seePhoto") return await showPhoto(tx, s, user, cmd.id);
       if (write) {
+        // Lesson pictures live 14 days, also when no new ones are added.
+        await tx`delete from iq_photos where at<now()-interval '14 days'`;
         try {
           if (
             cmd.op === "apply" &&
-            cmd.p?.version !== process.env.IQ_CONSENT_VERSION
+            cmd.p?.version !== flags(s).version
           )
             throw Error("Rozilik matni yangilandi");
           if (cmd.op === "checkin") await verifyCode(tx, s, user, cmd);
+          if (["photo", "dropPhoto"].includes(cmd.op) && !flags(s).open) throw Error("Qabul hozircha yopiq");
           if (cmd.op === "checkpin") await verifyPin(tx, s, user, cmd);
           if (personnel.includes(cmd.op))
             issued = await people(tx, s, user, cmd, {
-              open: intake(),
-              version: process.env.IQ_CONSENT_VERSION,
+              open: flags(s).open,
+              version: flags(s).version,
             });
+          else if (cmd.op === "photo") await savePhoto(tx, s, user, cmd.p);
+          else if (cmd.op === "dropPhoto") await dropPhoto(tx, s, user, cmd.id);
           else if (["vault", "demoKeys"].includes(cmd.op))
             keys = await vault(tx, s, user, cmd);
           else if (["demoClear", "demoFill"].includes(cmd.op)) {
@@ -225,9 +242,9 @@ export async function POST(req) {
             await kid(tx, s, user, cmd);
           else if (cmd.op === "password")
             await ownPassword(tx, s, user, cmd, token);
-          else s = execute(s, user, cmd, intake());
+          else s = execute(s, user, cmd, flags(s).open);
           if (cmd.op === "apply")
-            s.apps.at(-1).version = process.env.IQ_CONSENT_VERSION;
+            s.apps.at(-1).version = flags(s).version;
         } catch (e) {
           return reply(
             {
@@ -247,7 +264,7 @@ export async function POST(req) {
         user?.role === "admin"
           ? await tx`select phone,profile from iq_staff where profile->'demo' is null order by phone`
           : undefined;
-      const out = { ...view(s, user), ...flags(), staff, issued, vault: keys };
+      const out = { ...view(s, user), ...flags(s), staff, issued, vault: keys };
       if (user) {
         out.user.name = user.name;
         if (user.role === "admin") out.demoOff = await demo.isOff(tx);

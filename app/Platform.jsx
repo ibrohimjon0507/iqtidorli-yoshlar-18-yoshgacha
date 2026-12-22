@@ -1040,7 +1040,10 @@ export default function Platform() {
 
     return (
       <>
-        <h2>To‘garaklar</h2>
+        <div className="head">
+          <h2>To‘garaklar</h2>
+          {s.open && <button className="blue" onClick={() => apply()}>Ariza berish <ArrowRight /></button>}
+        </div>
         {!has && (
           <p>
             Hozircha guruhlar e’lon qilinmagan. Quyida mashg‘ulot turlari bilan
@@ -1414,7 +1417,7 @@ export default function Platform() {
               {a.support} · {a.note}
             </p>
             <details>
-              <summary>Rozilik matni va maxfiylik</summary>
+              <summary>Rozilik matnini o‘qish</summary>
               {privacy}
             </details>
             <label>
@@ -1426,6 +1429,18 @@ export default function Platform() {
               />
               Rozilik matnini o‘qidim va ma’lumotlar qayta ishlanishiga roziman.
             </label>
+            {role !== "ish" && (
+              <>
+                <label>
+                  <input type="checkbox" checked={!!a.photoOk} onChange={() => setA("photoOk")(!a.photoOk)} />
+                  Farzandim dars oxiridagi guruh rasmiga tushishi mumkin (ixtiyoriy)
+                </label>
+                <label>
+                  <input type="checkbox" checked={!!a.share} onChange={() => setA("share")(!a.share)} />
+                  Homiy farzandimning ismi va natijasini ko‘rishi mumkin (ixtiyoriy)
+                </label>
+              </>
+            )}
           </>
         )}
         <div className="row">
@@ -1448,7 +1463,7 @@ export default function Platform() {
     );
   }
   const privacy = (
-    <p translate="no">
+    <p className="consent" translate="no">
       {s.notice || "Ariza qabuli yopiq. Shaxsiy ma’lumot yubormang."}{" "}
       {s.version}
     </p>
@@ -1836,7 +1851,7 @@ export default function Platform() {
         {pledges}
       </>
     );
-    const frame = { s, run, busy, tab, Tab };
+    const frame = { s, run, busy, tab, Tab, request };
     const panels = {
       admin: () => <Admin {...frame} {...{ open, xlsx, stamp, link }} />,
       sayt: () => <Admin {...frame} {...{ open, xlsx, stamp }} site />,

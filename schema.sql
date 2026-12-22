@@ -12,3 +12,5 @@ CREATE TABLE IF NOT EXISTS iq_avatars (login text PRIMARY KEY, image text NOT NU
 CREATE TABLE IF NOT EXISTS iq_issued (login text PRIMARY KEY, sealed text NOT NULL, at timestamptz NOT NULL DEFAULT now());
 ALTER TABLE iq_sessions ADD COLUMN IF NOT EXISTS acting text;
 ALTER TABLE iq_sessions ADD COLUMN IF NOT EXISTS acting_until timestamptz;
+CREATE TABLE IF NOT EXISTS iq_photos (id text PRIMARY KEY, demo boolean NOT NULL, image text NOT NULL, at timestamptz NOT NULL DEFAULT now());
+DELETE FROM iq_photos WHERE at < now() - interval '14 days';

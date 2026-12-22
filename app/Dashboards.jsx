@@ -21,10 +21,10 @@ import {
 } from "../lib/engine.mjs";
 import { topics } from "../lib/topics.mjs";
 import { Attest, CheckIn, Pin, ViewOnly } from "./Control";
-import { weekday } from "./Journal";
+import { Proof, weekday } from "./Journal";
 import { Level } from "./Results";
 import { Schedule } from "./Schedule";
-import { counts, levels, marks } from "../lib/reports.mjs";
+import { counts, levels, marks, proof } from "../lib/reports.mjs";
 
 export function Conversation({ s, a, run, busy }) {
   const [limit, L] = useState(5);
@@ -250,7 +250,7 @@ function Month({ month, set }) {
     </label>
   );
 }
-export function Family({ s, run, busy, self, part, id: chosen, setId: choose }) {
+export function Family({ s, run, busy, self, part, request, id: chosen, setId: choose }) {
   const [own, setOwn] = useState(""),
     [month, setMonth] = useState(monthNow);
   const id = chosen ?? own,
@@ -310,6 +310,7 @@ export function Family({ s, run, busy, self, part, id: chosen, setId: choose }) 
           sub={g.teacher + " · " + g.days.join(" / ") + " · " + g.time}
         />
       )}
+      {!self && on("umumiy") && active(a) && <Attest s={s} a={a} run={run} busy={busy} request={request} />}
       {self && on("umumiy") && active(a) && <CheckIn a={a} run={run} busy={busy} />}
       {on("umumiy") && active(a) && g && <Schedule groups={[g]} />}
       {on("umumiy") && active(a) && <Pin s={s} a={a} run={run} busy={busy} self={self} />}
@@ -322,6 +323,7 @@ export function Family({ s, run, busy, self, part, id: chosen, setId: choose }) 
                 ? "Davomat hali belgilanmagan"
                 : "Dars kuni emas")}
           </b>
+          {proof(a, a.roll.find((x) => x.date === today()) || {}) && <Proof value={proof(a, a.roll.find((x) => x.date === today()))} />}
         </div>
       )}
       {on("natija") && medals.length > 0 && (
@@ -406,7 +408,6 @@ export function Family({ s, run, busy, self, part, id: chosen, setId: choose }) 
         </div>
       </div>
       </>}
-      {!self && on("umumiy") && active(a) && <Attest a={a} run={run} busy={busy} />}
       {on("natija") && <Progress a={a} />}
       {part === "natija" && !a.progress?.length && !medals.length && (
         <p className="adm-panel">Trener baholagach, natijalar shu yerda ko‘rinadi.</p>
