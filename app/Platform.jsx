@@ -2352,14 +2352,32 @@ export default function Platform() {
       <footer>
         <div className="wrap foot">
           <div>
-            <img
-              className="lockup"
-              src="/lockup.png"
-              alt="Yangi O‘zbekiston partiyasi"
-              width="150"
-              height="110"
-            />
-            <strong className="foot-name">Iqtidorga imkoniyat</strong>
+            <div className="foot-brand">
+              <img
+                className="lockup"
+                src="/lockup.png"
+                alt="Yangi O‘zbekiston partiyasi"
+                width="150"
+                height="110"
+              />
+              <span className="foot-line" aria-hidden="true" />
+              {link(
+                "",
+                <>
+                  <span className="logo" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <span>
+                    Iqtidorga
+                    <br />
+                    imkoniyat
+                  </span>
+                </>,
+                "brand",
+              )}
+            </div>
             <p>
               5–18 yoshli ishtirokchilar uchun kasb-hunar, fan va sport
               to‘garaklari. Oila uchun to‘lov 0 so‘m.
