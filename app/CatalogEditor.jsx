@@ -3,9 +3,12 @@ import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { topics } from "../lib/topics.mjs";
 import { regions, days, slots } from "../lib/engine.mjs";
-export function CatalogEditor({ run, busy, groups, start, close }) {
+export function CatalogEditor({ run, busy, groups, start, close, preset = "" }) {
   const id = start,
-    g = groups.find((x) => x.id === id) || {};
+    g = groups.find((x) => x.id === id) || {
+      photo: preset,
+      name: topics.find((t) => t.slug === preset)?.name,
+    };
   const [photo, choose] = useState("");
   return (
     <div className="adm-panel editor">

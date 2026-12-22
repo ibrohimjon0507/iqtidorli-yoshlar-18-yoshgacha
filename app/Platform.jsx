@@ -950,6 +950,9 @@ export default function Platform() {
         onClick={() => go("mavzu/" + t.slug)}
       >
         <Photo photo={t.slug} alt={t.name} />
+        {!groups.some((g) => enabled(s, g) && g.photo === t.slug) && (
+          <span className="iq-soon">Guruh hali ochilmagan</span>
+        )}
         <h3>{t.name} ↗</h3>
         <p>{descriptions[topics.indexOf(t)]}</p>
       </button>
@@ -1695,7 +1698,6 @@ export default function Platform() {
           ))}
         {coach && (
           <div className="row">
-            {open("roll", "Davomat belgilash", x)}
             {role === "markaz" &&
               billable(x) &&
               settled(bill) &&

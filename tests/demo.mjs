@@ -56,10 +56,14 @@ test("False attendance surfaces: parent objection reaches the admin, not the coa
   assert.equal(view(s, user("superadmin-demo")).control.disputes.length, before + 1);
   assert.ok(!JSON.stringify(view(s, user("trener-demo"))).includes('"by":"oila"'));
   assert.throws(() => act("madina-oila", "attest", id, { date: today(), came: true }));
-  assert.throws(() => act("trener-demo", "judge", id, { date: today(), mark: "Qatnashdi" }));
-  act("superadmin-demo", "judge", id, { date: today(), mark: "Kelmadi" });
+  assert.throws(() => act("trener-demo", "judge", id, { date: today(), action: "close" }));
+  for (const who of ["superadmin-demo", "homiy-demo", "azizbek-oila", "azizbek-demo"])
+    assert.throws(() => act(who, "journal", s.groups[0].id, { date: today(), entries: [{ id: s.apps[2].id, mark: "Qatnashdi" }] }));
+  act("superadmin-demo", "judge", id, { date: today(), action: "return" });
+  assert.equal(s.apps[0].roll.at(-1).mark, "Qatnashdi");
+  act("superadmin-demo", "judge", id, { date: today(), action: "close" });
   assert.equal(view(s, user("superadmin-demo")).control.disputes.length, before);
-  assert.throws(() => act("trener-demo", "journal", s.groups[0].id, { date: today(), entries: [{ id, mark: "Qatnashdi" }] }), /administrator/);
+  assert.throws(() => act("trener-demo", "journal", s.groups[0].id, { date: today(), entries: [{ id, mark: "Kelmadi" }] }), /administrator/);
   act("madina-demo", "checkin", s.apps[1].id, {});
   assert.throws(() => act("madina-demo", "checkin", s.apps[1].id, {}));
   assert.throws(() => act("madina-demo", "checkin", s.apps[2].id, {}));

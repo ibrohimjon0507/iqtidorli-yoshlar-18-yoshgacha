@@ -7,7 +7,7 @@ import { NextResponse } from "next/server";
 import postgres from "postgres";
 import { initial, expire } from "../../lib/engine.mjs";
 import { view, execute } from "../../lib/access.mjs";
-import { authenticate, enter, digest, limit, lessonCode, staffReady, intake } from "../../lib/auth.mjs";
+import { authenticate, enter, digest, limit, lessonCode, childPin, staffReady, intake } from "../../lib/auth.mjs";
 const sql = process.env.IQ_DATABASE_URL
   ? postgres(process.env.IQ_DATABASE_URL, {
       max: 3,
@@ -36,6 +36,16 @@ async function verifyCode(tx, s, user, { id, p }) {
   if (!a || ![lessonCode(group), lessonCode(group, 1)].includes(p?.code))
     throw Error("Kod noto‘g‘ri yoki eskirgan. Trenerdan yangisini so‘rang");
 }
+async function verifyPin(tx, s, user, { id, p }) {
+  if (!(await limit(tx, "pin" + scope(user) + id, 5, 600)))
+    throw Error("Juda ko‘p urinish. 10 daqiqadan keyin qayta urining.");
+  const a = s.apps.find((x) => x.id === id);
+  if (!a || p?.pin !== childPin(scope(user), a)) throw Error("PIN xato. Ota-onadan so‘rang");
+}
+const pins = (user, s, out) =>
+  Object.fromEntries(
+    out.apps.map((x) => [x.id, childPin(scope(user), s.apps.find((a) => a.id === x.id))]),
+  );
 const codes = (user, out) =>
   Object.fromEntries((user.groups || []).filter((id) => out.groups.some((g) => g.id === id)).map((id) => [id, lessonCode(scope(user) + id)]));
 // Demo accounts work only with iq_demo and never reach the code below.
@@ -47,6 +57,7 @@ async function sample(tx, user, { op, id, p, rev }) {
       if (["signin", "password", "child", "childOff"].includes(op))
         throw Error("Namuna rejimida bu amal o‘chirilgan");
       if (op === "checkin") await verifyCode(tx, s, user, { id, p });
+      if (op === "checkpin") await verifyPin(tx, s, user, { id, p });
       if (op === "demoReset") {
         s = demo.build();
         await demo.restore(tx, true);
@@ -66,6 +77,7 @@ async function sample(tx, user, { op, id, p, rev }) {
   out.user = { ...out.user, name: user.name, password: true, avatar: await readAvatar(tx, user.login) };
   out.issued = issued;
   if (user.role === "ustoz") out.codes = codes(user, out);
+  if (["oila", "bola"].includes(user.role)) out.pins = pins(user, s, out);
   if (["admin", "oila"].includes(user.role)) {
     const rows = await tx`select phone,profile from iq_staff where profile->'demo' is not null order by profile->>'role',phone`;
     if (user.role === "admin") out.staff = rows;
@@ -160,6 +172,7 @@ export async function POST(req) {
           )
             throw Error("Rozilik matni yangilandi");
           if (cmd.op === "checkin") await verifyCode(tx, s, user, cmd);
+          if (cmd.op === "checkpin") await verifyPin(tx, s, user, cmd);
           if (personnel.includes(cmd.op))
             issued = await people(tx, s, user, cmd, {
               open: intake(),
@@ -198,6 +211,7 @@ export async function POST(req) {
         out.user.name = user.name;
         out.user.avatar = await readAvatar(tx, user.login);
         if (user.role === "ustoz") out.codes = codes(user, out);
+        if (["oila", "bola"].includes(user.role)) out.pins = pins(user, s, out);
         out.user.password = !!user.password || cmd.op === "password";
         if (user.role === "oila") {
           const mine = [...new Set(out.apps.map((a) => a.child))];

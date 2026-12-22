@@ -196,12 +196,14 @@ function Timeline({ s, stamp, limit = 200 }) {
   );
 }
 function Clubs({ s, run, busy }) {
-  const [edit, set] = useState(null);
+  const [edit, set] = useState(null),
+    [preset, choose] = useState("");
+  const ready = topics.filter((t) => !s.groups.some((g) => g.photo === t.slug));
   if (edit !== null)
-    return <CatalogEditor key={edit} start={edit} close={() => set(null)} groups={s.groups} run={run} busy={busy} />;
+    return <CatalogEditor key={edit + preset} start={edit} preset={preset} close={() => set(null)} groups={s.groups} run={run} busy={busy} />;
   return (
     <>
-      <button className="blue adm-add" onClick={() => set("")}>
+      <button className="blue adm-add" onClick={() => { choose(""); set(""); }}>
         <Plus size={19} /> To‘garak qo‘shish
       </button>
       {!s.groups.length && (
@@ -241,6 +243,26 @@ function Clubs({ s, run, busy }) {
           );
         })}
       </div>
+      {ready.length > 0 && (
+        <section className="adm-ready">
+          <h3>Tayyor to‘garaklar</h3>
+          <p>Nomi, rasmi va yo‘nalishi tayyor. Guruh ochilmaguncha saytda «Guruh hali ochilmagan» deb turadi.</p>
+          <ul>
+            {ready.map((t) => (
+              <li key={t.slug}>
+                <img src={"/topics/" + t.slug + ".jpg"} alt="" loading="lazy" />
+                <span>
+                  <b>{t.name}</b>
+                  <small>Guruh hali ochilmagan</small>
+                </span>
+                <button className="soft" onClick={() => { choose(t.slug); set(""); scrollTo({ top: 0 }); }}>
+                  Guruh ochish
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

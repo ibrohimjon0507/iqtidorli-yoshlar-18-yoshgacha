@@ -1,9 +1,38 @@
 "use client";
 import { useState } from "react";
-import { BadgeCheck, ShieldAlert } from "lucide-react";
+import { BadgeCheck, Eye, KeyRound, ShieldAlert } from "lucide-react";
 import { fixable, today } from "../lib/engine.mjs";
 import { marks } from "../lib/reports.mjs";
+import { MonthTable } from "./Journal";
 const nice = (d) => d.split("-").reverse().join(".");
+// Read-only journal: marks can be written only from the coach's cabinet.
+function Watch({ s }) {
+  const [group, pick] = useState(""),
+    [month, set] = useState(today().slice(0, 7));
+  const list = s.apps.filter((a) => a.group && a.roll?.length);
+  const groups = s.groups.filter((g) => list.some((a) => a.group === g.id));
+  const g = groups.find((x) => x.id === group) || groups[0];
+  if (!g) return null;
+  return (
+    <section className="adm-watch">
+      <div className="adm-tools">
+        <select aria-label="Guruh" value={g.id} onChange={(e) => pick(e.target.value)}>
+          {groups.map((x) => (
+            <option key={x.id} value={x.id}>{x.name} · {x.time}</option>
+          ))}
+        </select>
+        <input aria-label="Oy" type="month" max={today().slice(0, 7)} value={month} onChange={(e) => e.target.value && set(e.target.value)} />
+        <ViewOnly />
+      </div>
+      <MonthTable list={list.filter((a) => a.group === g.id)} month={month} />
+    </section>
+  );
+}
+export const ViewOnly = () => (
+  <span className="iq-view">
+    <Eye size={17} /> Faqat ko‘rish
+  </span>
+);
 // Administrator: how much of each coach's attendance is confirmed by others.
 export function Control({ s, run, busy }) {
   const { groups = [], disputes = [] } = s.control || {};
@@ -24,14 +53,16 @@ export function Control({ s, run, busy }) {
               <small>Trener: {x.mark}</small>
               <small>{x.says}</small>
             </div>
-            <span className="row">
-              <button className="soft" disabled={busy} onClick={() => run("judge", x.id, { date: x.date, mark: marks[0] })}>
-                Kelgan
+            {x.back ? (
+              <span className="tag">Trener qayta tekshiryapti</span>
+            ) : (
+              <button className="soft" disabled={busy} onClick={() => run("judge", x.id, { date: x.date, action: "return" })}>
+                Trenerga qaytarish
               </button>
-              <button className="soft" disabled={busy} onClick={() => run("judge", x.id, { date: x.date, mark: marks[1] })}>
-                Kelmagan
-              </button>
-            </span>
+            )}
+            <button className="soft" disabled={busy} onClick={() => run("judge", x.id, { date: x.date, action: "close" })}>
+              Yopish
+            </button>
           </div>
         ))}
       </div>
@@ -69,9 +100,10 @@ export function Control({ s, run, busy }) {
         {!groups.length && <p className="empty">Hozircha davomat yo‘q.</p>}
       </div>
       <p>
-        So‘nggi 30 kun. Tasdiqlangan — bola dars kodini kiritgan yoki ota-ona
-        «Ha» degan.
+        So‘nggi 30 kun. Tasdiqlangan — bola darsda ekanini kod yoki PIN bilan
+        o‘zi tasdiqlagan.
       </p>
+      <Watch s={s} />
     </>
   );
 }
@@ -114,52 +146,136 @@ export function CheckIn({ a, run, busy }) {
     </form>
   );
 }
-// Parent: confirms or disputes what the coach entered during the last week.
+// Parent: reads marks, and can only report that one looks wrong.
 export function Attest({ a, run, busy }) {
-  const answer = (d) => a.checks?.find((x) => x.date === d && x.by === "oila");
-  const rows = a.roll
+  const rows = (a.roll || [])
     .filter((x) => fixable(x.date) && x.mark !== marks[3])
     .slice(-3)
     .reverse();
   if (!rows.length) return null;
   return (
     <div className="box">
-      <h3>Davomat to‘g‘rimi?</h3>
-      <p>Noto‘g‘ri bo‘lsa «Yo‘q» ni bosing, loyiha jamoasi tekshiradi.</p>
+      <div className="head">
+        <h3>So‘nggi darslar</h3>
+        <ViewOnly />
+      </div>
+      <p>Davomatni trener belgilaydi. Xato ko‘rsangiz, xabar bering, loyiha jamoasi tekshiradi.</p>
       {rows.map((x) => {
         const came = x.mark === marks[0];
-        const said = answer(x.date);
-        const agree = said && said.came === came;
+        const said = a.checks?.find((c) => c.date === x.date && c.by === "oila");
+        const reported = said && said.came !== came;
         return (
           <div className="iq-person" key={x.date}>
             <div>
               <b>{nice(x.date)}</b>
-              <small>Trener: {x.mark}</small>
+              <small>{x.mark}</small>
             </div>
             {x.judged ? (
               <span className="tag">Tekshirilgan</span>
-            ) : (
+            ) : reported ? (
               <span className="row">
-                {[
-                  [true, "Ha"],
-                  [false, "Yo‘q"],
-                ].map(([v, label]) => (
-                  <button
-                    type="button"
-                    key={label}
-                    className={said && agree === v ? "blue" : "soft"}
-                    aria-pressed={!!said && agree === v}
-                    disabled={busy}
-                    onClick={() => run("attest", a.id, { date: x.date, came: v ? came : !came })}
-                  >
-                    {label}
-                  </button>
-                ))}
+                <span className="tag">Xabar yuborildi</span>
+                <button type="button" className="text" disabled={busy} onClick={() => run("attest", a.id, { date: x.date, came })}>
+                  Qaytarib olish
+                </button>
               </span>
+            ) : (
+              <button
+                type="button"
+                className="soft"
+                disabled={busy}
+                onClick={() =>
+                  confirm(came ? "Farzandingiz bu darsda bo‘lmaganmi?" : "Farzandingiz bu darsda bo‘lganmi?") &&
+                  run("attest", a.id, { date: x.date, came: !came })
+                }
+              >
+                Xato bor
+              </button>
             )}
           </div>
         );
       })}
     </div>
+  );
+}
+export function Pin({ s, a, run, busy, self }) {
+  const pin = s.pins?.[a.id];
+  if (!pin) return null;
+  return (
+    <div className="box iq-pin">
+      <div>
+        <h3>
+          <KeyRound size={20} /> {self ? "Mening PIN-kodim" : "Farzandimning PIN-kodi"}
+        </h3>
+        <p>
+          {self
+            ? "Telefoning yoningda bo‘lmasa, shu raqamni trener telefonida yoz. Hech kimga aytma."
+            : "Bolada telefon bo‘lmasa, darsda shu raqamni trener telefonida o‘zi yozadi. Faqat farzandingizga ayting."}
+        </p>
+      </div>
+      <strong translate="no">{pin}</strong>
+      {!self && (
+        <button type="button" className="text" disabled={busy} onClick={() => confirm("Yangi PIN berilsinmi? Eskisi ishlamay qoladi.") && run("newPin", a.id, {})}>
+          Yangi PIN
+        </button>
+      )}
+    </div>
+  );
+}
+// Children without a phone confirm themselves one by one on the coach's phone.
+export function Desk({ list, run, busy, close }) {
+  const [child, choose] = useState(null),
+    [pin, set] = useState(""),
+    [wrong, fail] = useState(false);
+  const left = list.filter((a) => a.start <= today() && !a.checks?.some((x) => x.date === today() && x.by === "bola"));
+  const send = async (value) => {
+    const ok = await run("checkpin", child.id, { pin: value });
+    set("");
+    fail(!ok);
+    if (ok) choose(null);
+  };
+  const press = (n) => {
+    if (busy) return;
+    fail(false);
+    const next = (pin + n).slice(0, 4);
+    set(next);
+    if (next.length === 4) send(next);
+  };
+  return (
+    <section className="iq-desk">
+      <button type="button" className="text" onClick={child ? () => { choose(null); set(""); fail(false); } : close}>
+        {child ? "Boshqa ism" : "Yopish"}
+      </button>
+      {!child ? (
+        <>
+          <h3>{left.length ? "Ismingni tanla" : "Hamma tasdiqladi"}</h3>
+          <div className="iq-names">
+            {left.map((a) => (
+              <button type="button" key={a.id} translate="no" onClick={() => choose(a)}>
+                {a.first} {a.last}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <h3 translate="no">{child.first}</h3>
+          <p>PIN-kodingni yoz</p>
+          <p className="iq-dots" aria-live="polite">
+            {wrong ? "PIN xato, qayta yoz" : [0, 1, 2, 3].map((i) => <i key={i} className={i < pin.length ? "on" : ""} />)}
+          </p>
+          <div className="iq-keys">
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0"].map((n, i) =>
+              n ? (
+                <button type="button" key={n} disabled={busy} onClick={() => press(n)}>{n}</button>
+              ) : (
+                <span key={i} />
+              ),
+            )}
+            <button type="button" aria-label="O‘chirish" onClick={() => set(pin.slice(0, -1))}>⌫</button>
+          </div>
+        </>
+      )}
+    </section>
   );
 }

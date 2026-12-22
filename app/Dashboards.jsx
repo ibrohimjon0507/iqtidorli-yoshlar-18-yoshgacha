@@ -18,9 +18,10 @@ import {
   regions,
   money,
   active,
+  shut,
 } from "../lib/engine.mjs";
 import { topics } from "../lib/topics.mjs";
-import { Attest, CheckIn } from "./Control";
+import { Attest, CheckIn, Desk, Pin, ViewOnly } from "./Control";
 import { Journal, MonthTable, weekday } from "./Journal";
 import { counts, marks } from "../lib/reports.mjs";
 
@@ -300,6 +301,7 @@ export function Family({ s, run, busy, self }) {
         />
       )}
       {self && active(a) && <CheckIn a={a} run={run} busy={busy} />}
+      {active(a) && <Pin s={s} a={a} run={run} busy={busy} self={self} />}
       {active(a) && (
         <div className="iq-today">
           <span>Bugun</span>
@@ -405,7 +407,8 @@ export function Family({ s, run, busy, self }) {
 export function Coach({ s, run, busy }) {
   const [group, G] = useState(""),
     [date, D] = useState(today),
-    [person, P] = useState("");
+    [person, P] = useState(""),
+    [pad, desk] = useState(false);
   const options = s.groups.filter(
     (g) =>
       s.apps.some((a) => a.group === g.id && active(a)) ||
@@ -415,6 +418,7 @@ export function Coach({ s, run, busy }) {
   if (!g) return <p className="box">Sizga hali guruh biriktirilmagan.</p>;
   const list = s.apps.filter((a) => a.group === g.id && active(a));
   const child = list.find((a) => a.id === person) || list[0];
+  const back = list.flatMap((a) => a.roll.filter((x) => x.back && x.date > shut(a)).map((x) => [a, x]));
   const rows = list
     .map((a) => a.roll.find((x) => x.date === date))
     .filter(Boolean);
@@ -445,15 +449,33 @@ export function Coach({ s, run, busy }) {
           </option>
         ))}
       </select>
-      {s.codes?.[g.id] && (
-        <div className="iq-code">
-          <div>
-            <b>Bugungi dars kodi</b>
-            <p>Bolalarga ko‘rsating. Kodni yozgan bola o‘zi «Keldi» bo‘ladi.</p>
-          </div>
-          <strong translate="no">{s.codes[g.id]}</strong>
+      {back.length > 0 && (
+        <div className="iq-note" role="status">
+          <b>Administrator qayta tekshirishni so‘radi:</b>
+          {back.map(([a, x]) => (
+            <button type="button" className="text" key={a.id + x.date} onClick={() => D(x.date)}>
+              <span translate="no">{a.first} {a.last}</span>, {x.date.split("-").reverse().join(".")}
+            </button>
+          ))}
         </div>
       )}
+      {date === today() && s.codes?.[g.id] && (
+        <div className="iq-ways">
+          <div>
+            <b>Telefoni bor bolalar</b>
+            <p>Shu kodni o‘z kabinetida yozadi.</p>
+            <strong translate="no">{s.codes[g.id]}</strong>
+          </div>
+          <div>
+            <b>Telefoni yo‘q bolalar</b>
+            <p>Navbat bilan sizning telefoningizda PIN yozadi.</p>
+            <button type="button" className="lime" onClick={() => desk(!pad)}>
+              {pad ? "Oynani yopish" : "PIN oynasini ochish"}
+            </button>
+          </div>
+        </div>
+      )}
+      {pad && date === today() && <Desk list={list} run={run} busy={busy} close={() => desk(false)} />}
       <Journal
         key={g.id + date}
         {...{ g, list, date, run, busy }}
@@ -595,6 +617,7 @@ export function Reports({ s, sponsor = false, xlsx }) {
           {sponsor ? <Heart /> : <ChartNoAxesCombined />}
           {sponsor ? "Homiyligim natijalari" : "Guruhlar tahlili"}
         </h3>
+        {sponsor && <ViewOnly />}
         {!sponsor && (
           <button className="soft" onClick={() => xlsx("Guruhlar", rows)}>
             <Download size={18} /> XLSX
