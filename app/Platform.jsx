@@ -72,6 +72,8 @@ import {
   attend,
   active,
   closed,
+  settled,
+  billable,
 } from "../lib/engine.mjs";
 import { translate, langs } from "../lib/i18n.mjs";
 import { topics, descriptions } from "../lib/topics.mjs";
@@ -1771,18 +1773,34 @@ export default function Platform() {
               <b>{l.mark}</b>
             </div>
           ))}
-        {coach && !bill && (
+        {coach && (
           <div className="row">
             {open("roll", "Davomat belgilash", x)}
             {role === "markaz" &&
-              x.roll.length > 0 &&
+              billable(x) &&
+              settled(bill) &&
               open("bill", "Hisobvaraq yaratish", x)}
           </div>
+        )}
+        {role !== "ustoz" && x.invoices?.length > 0 && (
+          <details>
+            <summary>
+              Oldingi hisoblar <Plus />
+            </summary>
+            {x.invoices.map((b) => (
+              <p key={b.number + b.month}>
+                № {b.number} · {(b.month || "").split("-").reverse().join(".")}{" "}
+                · {money(b.paid)}
+              </p>
+            ))}
+          </details>
         )}
         {bill && role !== "ustoz" && (
           <>
             <p>
-              Hisob № {bill.number} · {money(bill.total)}
+              Hisob № {bill.number}
+              {bill.month && " · " + bill.month.split("-").reverse().join(".")}
+              {" · " + money(bill.total)}
               <br />
               Qoldiq · {money(bill.total - bill.paid)} ·{" "}
               {bill.dispute
@@ -1940,7 +1958,7 @@ export default function Platform() {
                         .reduce((v, x) => v + x.amount, 0),
                     ],
                   ];
-                  const Excel = (await import("exceljs")).default;
+                  const Excel = (await import("exceljs/dist/exceljs.min.js")).default;
                   let book = new Excel.Workbook();
                   let sheet = book.addWorksheet("Hisobot");
                   sheet.addRows(rows);
@@ -1963,7 +1981,7 @@ export default function Platform() {
     );
   }
   async function xlsx(name, rows) {
-    const Excel = (await import("exceljs")).default;
+    const Excel = (await import("exceljs/dist/exceljs.min.js")).default;
     const book = new Excel.Workbook();
     const sheet = book.addWorksheet(name);
     sheet.addRows(rows);

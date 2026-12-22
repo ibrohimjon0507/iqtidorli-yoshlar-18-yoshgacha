@@ -277,3 +277,27 @@ test("Competition placing requires a named event and assigned coach", () => {
   assert.equal(view(s, a).apps[0].progress[0].place, 2);
   assert.equal(view(s, b).apps.length, 0);
 });
+const family = (n, extra = {}) => ({
+  first: "Ali" + n, last: "B", r: 0, d: 1, street: "T", town: "T",
+  guardian: "T", who: "Ona", birth: "2015-01-01", days: ["Du"],
+  slots: ["Ertalab"], club: "T", consent: true, ...extra,
+});
+const uid = () => "IQ-" + crypto.randomUUID().toUpperCase();
+test("Unrelated changes do not block a page; the same record does", () => {
+  let s = initial();
+  const one = uid();
+  s = execute(s, a, { op: "apply", id: one, rev: 0, p: family(1) }, true);
+  s = execute(s, b, { op: "apply", id: uid(), rev: 0, p: family(2) }, true);
+  assert.equal(s.apps.length, 2);
+  s = execute(s, a, { op: "cancel", id: one, rev: 1 }, true);
+  assert.throws(() => execute(s, a, { op: "cancel", id: one, rev: 1 }, true), /yangilangan/);
+});
+test("Duplicate and excessive applications are rejected", () => {
+  let s = initial();
+  const send = (p, u = a) => (s = execute(s, u, { op: "apply", id: uid(), rev: s.audit.length, p }, true));
+  send(family(0));
+  assert.throws(() => send(family(0)), /avval yuborilgan/);
+  for (let i = 1; i < 10; i++) send(family(i));
+  assert.throws(() => send(family(10)), /10 tagacha/);
+  send(family(10), b);
+});

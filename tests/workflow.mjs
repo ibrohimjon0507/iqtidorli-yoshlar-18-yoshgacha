@@ -131,3 +131,23 @@ test("Referral, attendance, objection, payment and duplicates", () => {
   go("moliya", "pay", { ...p, bank: "2", amount: 84000 });
   assert.equal(s.apps[0].invoice.paid, 224000);
 });
+test("Attendance stays open and each month is invoiced once", () => {
+  const a = { id: "x", group: "m", status: "Qatnashmoqda", start: "2026-01-01", roll: [], history: [] };
+  let s = { ...initial(), groups: [{ id: "m", price: 100, discount: 0, cap: 5, funded: 5 }], apps: [a] };
+  const go = (role, op, p = {}) => (s = change(s, { role, op, id: "x", p }));
+  const mark = (date) => go("ustoz", "roll", { date, mark: "Qatnashdi" });
+  const pay = (bank) => { go("oila", "confirm"); go("moliya", "pay", { bank, payer: "p", amount: 100 }); };
+  mark("2026-01-10");
+  go("markaz", "bill", { number: "1" });
+  mark("2026-01-20");
+  mark("2026-02-05");
+  assert.throws(() => mark("2026-01-09"));
+  assert.throws(() => go("markaz", "bill", { number: "2" }), /yopilmagan/);
+  pay("b1");
+  go("markaz", "bill", { number: "2" });
+  assert.equal(s.apps[0].invoice.month, "2026-02");
+  assert.equal(s.apps[0].invoices.length, 1);
+  assert.throws(() => go("oila", "dispute", { date: "2026-01-10" }));
+  pay("b2");
+  assert.throws(() => go("markaz", "bill", { number: "3" }));
+});

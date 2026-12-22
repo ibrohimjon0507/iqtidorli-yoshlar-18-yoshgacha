@@ -19,6 +19,7 @@ import {
   regions,
   money,
   active,
+  shut,
 } from "../lib/engine.mjs";
 import { topics } from "../lib/topics.mjs";
 import { counts, marks } from "../lib/reports.mjs";
@@ -470,7 +471,7 @@ export function Coach({ s, run, busy }) {
                 <span className={"tag mark" + marks.indexOf(current.mark)}>
                   {current.mark}
                 </span>
-              ) : a.invoice || date < a.start ? (
+              ) : date <= shut(a) || date < a.start ? (
                 <small>Qayd yopiq</small>
               ) : (
                 <select aria-label={a.first} name={a.id} defaultValue="">
@@ -485,7 +486,7 @@ export function Coach({ s, run, busy }) {
         })}
         {list.some(
           (a) =>
-            !a.invoice &&
+            date > shut(a) &&
             a.start <= date &&
             !a.roll.some((x) => x.date === date),
         ) && (

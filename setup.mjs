@@ -1,0 +1,37 @@
+// Runs before every build: tables, the first administrator, the Telegram webhook.
+// Every step is safe to repeat and never overwrites existing data.
+import postgres from "postgres";
+import { readFileSync } from "node:fs";
+import { password, staffReady } from "./lib/auth.mjs";
+import { connect } from "./lib/telegram.mjs";
+const env = process.env;
+const url = env.IQ_DATABASE_URL_UNPOOLED || env.IQ_DATABASE_URL;
+if (!env.IQ_DATABASE_URL) console.log("[setup] IQ_DATABASE_URL yo‘q, baza o‘tkazib yuborildi");
+else {
+  const sql = postgres(url, { max: 1, prepare: false, connect_timeout: 20, onnotice() {} });
+  try {
+    await sql.unsafe(readFileSync(new URL("schema.sql", import.meta.url), "utf8")).simple();
+    console.log("[setup] Jadvallar tayyor");
+    const [admin] = await sql`select 1 from iq_staff where profile->>'role'='admin' limit 1`;
+    const phone = env.IQ_ADMIN_PHONE?.replace(/[\s()-]/g, ""),
+      pass = env.IQ_ADMIN_PASSWORD;
+    if (admin) console.log("[setup] Administrator mavjud");
+    else if (!phone && !pass) console.log("[setup] IQ_ADMIN_PHONE va IQ_ADMIN_PASSWORD kiritilmagan");
+    else {
+      if (!/^\+998\d{9}$/.test(phone || "")) throw Error("IQ_ADMIN_PHONE +998 va 9 raqam bo‘lishi kerak");
+      if (!pass || pass.length < 14 || pass.length > 200) throw Error("IQ_ADMIN_PASSWORD 14–200 belgi bo‘lishi kerak");
+      const made = await sql`insert into iq_staff(phone,hash,profile) values(${phone},${await password(pass)},${sql.json({ role: "admin" })}) on conflict do nothing returning phone`;
+      if (!made.length) throw Error("IQ_ADMIN_PHONE boshqa xodimga biriktirilgan");
+      console.log("[setup] Birinchi administrator yaratildi");
+    }
+  } finally {
+    await sql.end();
+  }
+}
+if (!staffReady()) console.log("[setup] IQ_SECRET yoki Telegram sozlamalari to‘liq emas, kirish yopiq");
+else if (env.VERCEL_ENV === "production" && env.VERCEL_PROJECT_PRODUCTION_URL)
+  try {
+    console.log("[setup] Telegram ulandi", await connect("https://" + env.VERCEL_PROJECT_PRODUCTION_URL));
+  } catch (e) {
+    console.error("[setup] Telegram ulanmadi:", e.message);
+  }
