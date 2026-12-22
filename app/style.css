@@ -2367,9 +2367,11 @@ header.site~.visit{top:84px}
 .intake{margin-top:20px;padding:0!important}.intake textarea{line-height:1.5}.consent{white-space:pre-line}
 @media(max-width:767px){.requests>div>button{grid-template-columns:42px minmax(0,1fr) auto}.requests>div>button>small{display:none}.requests>div>button>svg{display:none}.request{padding-left:0}}
 
-/* Footer: party emblem and project logo side by side */
-.foot-brand{display:flex;align-items:center;gap:20px;margin-bottom:10px}.foot-brand .lockup{flex:none;width:132px;margin:0}
-.foot-line{flex:none;width:1px;height:74px;background:#ffffff38}
-.foot .foot-brand .brand{gap:12px;color:#fff;font-size:22px;white-space:nowrap}.foot .foot-brand .brand:hover{color:#fff}
-.foot-brand .logo{flex:none;scale:1;margin:0}.foot-brand .logo i:nth-child(2),.foot-brand .logo:after{background:#fff}
-@media(max-width:399px){.foot-brand{gap:14px}.foot-brand .lockup{width:112px}.foot .foot-brand .brand{font-size:19px;gap:8px}}
+/* Party name beside its emblem in the top bar */
+.brand .party-name{margin-left:-2px;color:#8f5a30;font-size:11.5px;font-weight:800;line-height:1.16;letter-spacing:.3px;text-transform:uppercase;white-space:nowrap}
+@media(max-width:767px){.brand .party-name{font-size:10px;letter-spacing:.1px}}
+@media(max-width:399px){.brand .party-name{margin-left:1px;font-size:9.5px}}
+/* Signed in on a phone: the avatar alone, the word stays for screen readers */
+@media(max-width:479px){.tools .cab-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-width:349px){.brand .party-name{display:none}}
+@media(max-width:767px){.site .tools .blue .iq-avatar svg{display:block}}

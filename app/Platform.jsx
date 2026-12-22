@@ -2170,6 +2170,13 @@ export default function Platform() {
         height="46"
         decoding="async"
       />
+      <span className="party-name" translate="no" aria-hidden="true">
+        Yangi
+        <br />
+        Özbekiston
+        <br />
+        partiyasi
+      </span>
     </>
   );
   const body = () => {
@@ -2309,7 +2316,7 @@ export default function Platform() {
               phone ? role : "kirish",
               <>
                 {phone ? <Avatar user={s.user} size={32} /> : <UserRound size={19} />}
-                {phone ? "Kabinet" : "Kirish"}
+                {phone ? <span className="cab-word">Kabinet</span> : "Kirish"}
               </>,
               "blue",
             )}
@@ -2352,32 +2359,14 @@ export default function Platform() {
       <footer>
         <div className="wrap foot">
           <div>
-            <div className="foot-brand">
-              <img
-                className="lockup"
-                src="/lockup.png"
-                alt="Yangi O‘zbekiston partiyasi"
-                width="150"
-                height="110"
-              />
-              <span className="foot-line" aria-hidden="true" />
-              {link(
-                "",
-                <>
-                  <span className="logo" aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                  <span>
-                    Iqtidorga
-                    <br />
-                    imkoniyat
-                  </span>
-                </>,
-                "brand",
-              )}
-            </div>
+            <img
+              className="lockup"
+              src="/lockup.png"
+              alt="Yangi O‘zbekiston partiyasi"
+              width="150"
+              height="110"
+            />
+            <strong className="foot-name">Iqtidorga imkoniyat</strong>
             <p>
               5–18 yoshli ishtirokchilar uchun kasb-hunar, fan va sport
               to‘garaklari. Oila uchun to‘lov 0 so‘m.
