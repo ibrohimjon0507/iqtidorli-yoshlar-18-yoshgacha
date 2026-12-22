@@ -49,6 +49,7 @@ import {
   House,
   Eye,
 } from "lucide-react";
+import { Login, KidAccess, OwnPassword, SignInMode, kinds } from "./Access";
 import {
   regions,
   dirs,
@@ -321,10 +322,8 @@ export default function Platform() {
     [phone, Phone] = useState(""),
     [otp, Otp] = useState(false),
     [tel, Tel] = useState("+998"),
-    [staff, setStaffLogin] = useState(false),
-    [showPass, ShowPass] = useState(false),
     [pin, Pin] = useState(""),
-    [target, T] = useState("oila"),
+    [target, T] = useState(""),
     [modal, M] = useState(""),
     [busy, B] = useState(true),
     [err, E] = useState(""),
@@ -383,7 +382,11 @@ export default function Platform() {
       T(path);
       path = "kirish";
     }
-    if (path === "kirish" && phone) path = role;
+    else if (path.split("/")[0] === "kirish") {
+      if (target === "admin" || path === "kirish") T("");
+      Otp(false);
+    }
+    if (path.split("/")[0] === "kirish" && phone) path = role;
     history[replace ? "replaceState" : "pushState"]({}, "", "/" + path);
     R(path);
     M("");
@@ -449,13 +452,14 @@ export default function Platform() {
 
         return true;
       }
-      if (op === "verify") {
+      const signin = ["verify", "enter"].includes(op);
+      if (signin) {
         await request({ op, p });
         Otp(false);
         Pin("");
       }
       const next = await request(
-        op === "verify" ? { op: "read" } : { op, id, p, rev: s.rev },
+        signin ? { op: "read" } : { op, id, p, rev: s.rev },
       );
       authenticated.current = !!next.user;
       S(next);
@@ -464,14 +468,14 @@ export default function Platform() {
       Role(next.user?.role || "oila");
       if (
         next.user &&
-        (op === "verify" ||
-          location.pathname === "/kirish" ||
+        (signin ||
+          location.pathname.startsWith("/kirish") ||
           location.pathname === "/admin" ||
           location.pathname === "/ariza" ||
           (Object.hasOwn(roles, location.pathname.slice(1)) &&
             (!phone || location.pathname !== "/" + next.user.role)))
       ) {
-        const want = op === "verify" ? target : location.pathname.slice(1);
+        const want = signin ? target : location.pathname.slice(1);
         go(
           want === "ariza" &&
             next.open &&
@@ -489,7 +493,7 @@ export default function Platform() {
         M("");
         R("kirish");
       }
-      if (!["read", "verify"].includes(op)) {
+      if (!["read", "verify", "enter"].includes(op)) {
         M("");
         flash("Saqlandi");
       }
@@ -599,7 +603,7 @@ export default function Platform() {
       if (
         !document.hidden &&
         !modal &&
-        ["natijalar", "kashfiyotlar", "panel", "oila", "ish", "homiy"].includes(
+        ["natijalar", "kashfiyotlar", "panel", "oila", "bola", "ish", "homiy"].includes(
           page,
         )
       )
@@ -1199,114 +1203,12 @@ export default function Platform() {
   }
   function login() {
     return (
-      <form
-        className="box narrow signin iq-login"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const pass = new FormData(e.currentTarget).get("pass");
-          run(otp ? "verify" : "send", "", { phone: tel, pin, pass });
-        }}
-      >
-        <span className="tag">
-          <Lock size={18} />
-          Himoyalangan kirish
-        </span>
-        <h2>
-          {otp
-            ? "Telegram orqali tasdiqlash"
-            : target === "admin"
-              ? "Admin panel"
-              : "Kabinetga kirish"}
-        </h2>
-        <p>Ota-ona, murabbiy, homiy va tashkilot uchun yagona kirish. Kabinet telefon raqamingizga qarab ochiladi.</p>
-        {!s.ready ? (
-          <>
-            <p>
-              Kirish xizmati hali ulanmagan. Hozircha shaxsiy ma’lumot qabul
-              qilinmaydi.
-            </p>
-            {link("togaraklar", "Mashg‘ulotlarni ko‘rish", "blue")}
-          </>
-        ) : (
-          <>
-            {!s.open && <p>Hozir faqat xodimlar uchun kirish ochiq.</p>}
-            <label>
-              Telefon
-              <input
-                type="tel"
-                pattern="[+]998[0-9]{9}"
-                autoComplete="tel"
-                required
-                value={tel}
-                readOnly={otp}
-                onChange={(e) => Tel(e.target.value.replace(/[^0-9+]/g, ""))}
-              />
-            </label>
-            {otp && (
-              <>
-                <a className="blue" target="_blank" rel="noreferrer" href={otp}>
-                  <Send size={18} />
-                  Botni ochish
-                </a>
-                <p>
-                  Botda Start tugmasini bosing. O‘z raqamingizni tasdiqlang va
-                  kelgan olti xonali kodni shu yerga kiriting.
-                </p>
-                <label>
-                  Telegram kodi
-                  <input
-                    inputMode="numeric"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    required
-                    autoComplete="one-time-code"
-                    value={pin}
-                    onChange={(e) => Pin(e.target.value)}
-                  />
-                </label>
-                {s.open && target !== "admin" && (
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={staff}
-                      onChange={(e) => setStaffLogin(e.target.checked)}
-                    />{" "}
-                    Murabbiy, homiy yoki administrator paroli bilan kirish
-                  </label>
-                )}
-                {(!s.open || staff || target === "admin") && (
-                  <label>
-                    Kabinet paroli
-                    <input
-                      required
-                      name="pass"
-                      type={showPass ? "text" : "password"}
-                      autoComplete="current-password"
-                    />
-                    <button
-                      type="button"
-                      className="text"
-                      onClick={() => ShowPass(!showPass)}
-                    >
-                      {showPass ? "Parolni yashirish" : "Parolni ko‘rsatish"}
-                    </button>
-                  </label>
-                )}
-                <button
-                  type="button"
-                  className="text"
-                  onClick={() => Otp(false)}
-                >
-                  Raqamni o‘zgartirish yoki qayta yuborish
-                </button>
-              </>
-            )}
-            <button className="blue" disabled={busy}>
-              {otp ? "Tasdiqlash" : "Telegram orqali kirish"}
-            </button>
-          </>
-        )}
-      </form>
+      <Login
+        key={target === "admin" ? "admin" : id || "doors"}
+        {...{ s, busy, run, go, link, tel, Tel, otp, Otp, pin, Pin }}
+        admin={target === "admin"}
+        kind={id || (target === "ariza" ? "oila" : kinds[target] ? target : "")}
+      />
     );
   }
   function wizard() {
@@ -1845,12 +1747,14 @@ export default function Platform() {
     return (
       <>
         <div className="head">
-          <h2>{role === "oila" ? "Ota-ona" : roles[role]} kabineti</h2>
+          <h2>{role === "oila" ? "Ota-ona" : role === "ustoz" ? "Trener-murabbiy" : roles[role]} kabineti</h2>
           <button className="soft" onClick={() => run("logout")}>
             Chiqish <LogOut />
           </button>
         </div>
         {role === "oila" && <Family s={s} busy={busy} run={run} />}
+        {role === "bola" && <Family s={s} busy={busy} run={run} self />}
+        {role === "oila" && <KidAccess s={s} busy={busy} run={run} />}
         {role === "ustoz" && <Coach s={s} run={run} busy={busy} />}
         {(role === "homiy" || (role === "oila" && s.pledges.length > 0)) && (
           <Reports s={s} sponsor />
@@ -1985,6 +1889,7 @@ export default function Platform() {
           </>
         )}
         {role === "admin" && admin()}
+        <OwnPassword s={s} busy={busy} run={run} />
       </>
     );
   }
@@ -2252,6 +2157,8 @@ export default function Platform() {
         </div>
       ),
       sozlamalar: (
+        <>
+        <SignInMode s={s} busy={busy} run={run} />
         <div className="box">
           <div className="line">
             Taklif muddati
@@ -2263,6 +2170,7 @@ export default function Platform() {
           </div>
           <div className="row">{open("settings", "O‘zgartirish", s)}</div>
         </div>
+        </>
       ),
       tarix: (
         <div className="box">

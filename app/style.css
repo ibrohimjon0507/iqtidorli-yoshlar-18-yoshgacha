@@ -2061,3 +2061,10 @@ a.contact:hover {
 .iq-trend>div{display:grid;grid-template-columns:62px 1fr 44px;align-items:center;gap:10px}
 .iq-trend progress{min-width:0;width:100%;margin:0}
 @media(max-width:640px){.iq-banner>div{max-width:100%}.iq-banner img{opacity:.25;width:65%}.iq-banner>svg{display:none}.dash .talk{padding:14px}.dash .head select{max-width:100%}}
+
+.iq-doors > div{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:22px}
+.iq-doors button{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:26px 22px;border:1px solid #d4e0ef;border-top:5px solid #2465cf;border-radius:22px;background:linear-gradient(145deg,#edf6ff,white 60%);text-align:left}
+.iq-doors button:hover,.iq-doors button:focus-visible{border-color:#2465cf;transform:translateY(-3px)}
+.iq-doors svg{color:#185abd}
+.iq-doors b{font-size:20px;color:#112f54}
+.iq-doors small{font-weight:500;color:#4c6382}

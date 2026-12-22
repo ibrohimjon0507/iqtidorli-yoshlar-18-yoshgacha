@@ -1,9 +1,9 @@
-import { manage } from "../../lib/staff.mjs";
+import { manage, kid, ownPassword } from "../../lib/staff.mjs";
 import { NextResponse } from "next/server";
 import postgres from "postgres";
 import { initial, expire } from "../../lib/engine.mjs";
 import { view, execute } from "../../lib/access.mjs";
-import { authenticate, digest, staffReady, intake } from "../../lib/auth.mjs";
+import { authenticate, enter, digest, staffReady, intake } from "../../lib/auth.mjs";
 const sql = process.env.IQ_DATABASE_URL
   ? postgres(process.env.IQ_DATABASE_URL, {
       max: 3,
@@ -45,13 +45,12 @@ export async function POST(req) {
       res.cookies.delete("iq_live");
       return res;
     }
-    if (["send", "verify"].includes(cmd.op)) {
-      const result = await authenticate(
-        sql,
-        cmd.op,
-        cmd.p,
-        req.headers.get("x-vercel-forwarded-for") || "local",
-      );
+    if (["send", "verify", "enter"].includes(cmd.op)) {
+      const ip = req.headers.get("x-vercel-forwarded-for") || "local";
+      const result =
+        cmd.op === "enter"
+          ? await enter(sql, cmd.p || {}, ip)
+          : await authenticate(sql, cmd.op, cmd.p || {}, ip);
       if (result.error) return reply(result, 403);
       const res = reply({
         sent: result.sent,
@@ -77,6 +76,7 @@ export async function POST(req) {
           user = {
             ...row.profile,
             role: row.profile?.role || "oila",
+            password: !!row.profile || undefined,
             phone: row.phone,
             actor: digest(row.phone).slice(0, 18),
           };
@@ -99,6 +99,10 @@ export async function POST(req) {
             throw Error("Rozilik matni yangilandi");
           if (["invite", "removeStaff"].includes(cmd.op))
             await manage(tx, s, user, cmd);
+          else if (["child", "childOff"].includes(cmd.op))
+            await kid(tx, s, user, cmd);
+          else if (cmd.op === "password")
+            await ownPassword(tx, s, user, cmd, token);
           else s = execute(s, user, cmd, intake());
           if (cmd.op === "apply")
             s.apps.at(-1).version = process.env.IQ_CONSENT_VERSION;
@@ -121,7 +125,18 @@ export async function POST(req) {
         user?.role === "admin"
           ? await tx`select phone,profile from iq_staff order by phone`
           : undefined;
-      return reply({ ...view(s, user), ...flags(), staff });
+      const out = { ...view(s, user), ...flags(), staff };
+      if (user) {
+        out.user.password = !!user.password || cmd.op === "password";
+        if (user.role === "oila") {
+          const mine = [...new Set(out.apps.map((a) => a.child))];
+          const rows = mine.length
+            ? await tx`select phone,profile->>'child' as child from iq_staff where profile->>'role'='bola' and profile->>'child' in ${tx(mine)}`
+            : [];
+          out.kids = Object.fromEntries(rows.map((r) => [r.child, r.phone]));
+        }
+      }
+      return reply(out);
     });
   } catch {
     return reply({ error: "Xizmat vaqtincha mavjud emas" }, 503);

@@ -247,7 +247,7 @@ function Month({ month, set }) {
     </label>
   );
 }
-export function Family({ s, run, busy }) {
+export function Family({ s, run, busy, self }) {
   const [id, setId] = useState(""),
     [month, setMonth] = useState(monthNow);
   const a = s.apps.find((x) => x.id === id) || s.apps[0];
@@ -256,7 +256,9 @@ export function Family({ s, run, busy }) {
       <>
         <Courses s={s} />
         <div className="box">
-          Farzandingizga yo‘llanma berilgach, davomat shu yerda ko‘rinadi.
+          {self
+            ? "Yo‘llanma berilgach, davomating shu yerda ko‘rinadi."
+            : "Farzandingizga yo‘llanma berilgach, davomat shu yerda ko‘rinadi."}
         </div>
       </>
     );
@@ -272,7 +274,7 @@ export function Family({ s, run, busy }) {
       <div className="head">
         <h3>
           <CalendarDays />
-          Farzandimning davomati
+          {self ? "Mening davomatim" : "Farzandimning davomati"}
         </h3>
         <Month month={month} set={setMonth} />
       </div>
@@ -381,8 +383,8 @@ export function Family({ s, run, busy }) {
         </div>
       </div>
       <Progress a={a} />
-      {g && active(a) && <Conversation key={a.id} {...{ s, a, busy, run }} />}
-      <Courses s={s} a={a} />
+      {!self && g && active(a) && <Conversation key={a.id} {...{ s, a, busy, run }} />}
+      {!self && <Courses s={s} a={a} />}
     </section>
   );
 }

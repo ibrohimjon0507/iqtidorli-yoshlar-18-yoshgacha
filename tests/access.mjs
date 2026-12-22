@@ -301,3 +301,20 @@ test("Duplicate and excessive applications are rejected", () => {
   assert.throws(() => send(family(10)), /10 tagacha/);
   send(family(10), b);
 });
+test("A child sees only own learning data and cannot act; only admin changes sign-in", () => {
+  let s = initial();
+  const one = uid();
+  s = execute(s, a, { op: "apply", id: one, rev: 0, p: family(1) }, true);
+  s = execute(s, b, { op: "apply", id: uid(), rev: 0, p: family(2) }, true);
+  const kid = { role: "bola", phone: "ali-1234", child: s.apps[0].child };
+  const seen = view(s, kid);
+  assert.equal(seen.apps.length, 1);
+  for (const k of ["phone", "street", "birth", "guardian", "invoice", "child", "note"])
+    assert.equal(seen.apps[0][k], undefined);
+  assert.equal(view(s, { role: "bola", phone: "x" }).apps.length, 0);
+  for (const op of ["cancel", "apply", "message", "ticket"])
+    assert.throws(() => execute(s, kid, { op, id: one, p: {}, rev: s.audit.length }, true));
+  assert.throws(() => execute(s, a, { op: "signin", id: "signin", p: { bot: false }, rev: 2 }, true));
+  s = execute(s, admin, { op: "signin", id: "signin", p: { bot: false }, rev: 2 }, false);
+  assert.equal(view(s).passwordLogin, true);
+});

@@ -18,7 +18,7 @@ try {
     }
     if (
       !Object.hasOwn(roles, role) ||
-      role === "oila" ||
+      ["oila", "bola"].includes(role) ||
       typeof pass !== "string" ||
       pass.length < 14 ||
       pass.length > 200 ||

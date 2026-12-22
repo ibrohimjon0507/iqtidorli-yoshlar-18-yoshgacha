@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { roles, regions } from "../lib/engine.mjs";
+import { roles, regions, minPass } from "../lib/engine.mjs";
 export default function Staff({ s, run, busy }) {
   const [role, set] = useState("ish");
   return (
@@ -24,7 +24,7 @@ export default function Staff({ s, run, busy }) {
           }
         }}
       >
-        <h3>Xodimga kirish huquqi berish</h3>
+        <h3>Kirish huquqi berish</h3>
         <label>
           Telefon
           <input
@@ -39,7 +39,7 @@ export default function Staff({ s, run, busy }) {
           Vazifa
           <select value={role} onChange={(e) => set(e.target.value)}>
             {Object.entries(roles)
-              .filter(([k]) => !["admin", "oila"].includes(k))
+              .filter(([k]) => !["admin", "bola"].includes(k))
               .map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
@@ -78,18 +78,18 @@ export default function Staff({ s, run, busy }) {
           </fieldset>
         )}
         <label>
-          Xodim paroli · kamida 14 belgi
+          {"Parol · kamida " + minPass(role) + " belgi"}
           <input
             required
             type="password"
-            minLength={14}
+            minLength={minPass(role)}
             maxLength={200}
             name="pass"
             autoComplete="new-password"
           />
         </label>
         <button className="blue" disabled={busy}>
-          Xodim qo‘shish
+          Foydalanuvchi qo‘shish
         </button>
       </form>
       {s.staff?.map((x) => (
@@ -98,6 +98,7 @@ export default function Staff({ s, run, busy }) {
             {roles[x.profile.role]} · {x.phone}
           </b>
           <p>
+            {x.profile.child && x.profile.child.split("|").slice(0, 2).join(" ")}{" "}
             {regions[x.profile.r]} {x.profile.town}{" "}
             {x.profile.groups
               ?.map((id) => s.groups.find((g) => g.id === id)?.name)
