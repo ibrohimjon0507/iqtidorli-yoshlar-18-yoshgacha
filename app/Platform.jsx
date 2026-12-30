@@ -684,8 +684,42 @@ export default function Platform() {
       ...(t ? { d: t.d, club: t.name } : {}),
     }));
   }
+  // The last thing before the footer: the visitor has seen everything and joins.
+  function join() {
+    if (phone) return null;
+    const open = s.open || s.register;
+    return (
+      <section className="block join-home" id="royxat">
+        <div>
+          <h2>Ro‘yxatdan o‘tish</h2>
+          <p>
+            {open
+              ? "Kim ekaningizni tanlang. Bir necha daqiqa vaqt oladi, oila uchun bepul."
+              : "Qabul hali ochilmagan. Ungacha test ishlab, to‘garak tanlab qo‘ying."}
+          </p>
+          <p>Hisobingiz bormi? {link("kirish", "Kirish", "text")}</p>
+          {s.register && (
+            <p className="join-more">
+              {link("royxat/ustoz", "Trener-murabbiy", "text")}
+              {link("royxat/homiy", "Homiy", "text")}
+            </p>
+          )}
+        </div>
+        {[
+          ["oila", Users, "Ota-ona", "Farzandim uchun to‘garak tanlayman"],
+          ["yosh", GraduationCap, "18 yoshgacha", "O‘zim to‘garak tanlayman, ota-onam tasdiqlaydi"],
+        ].map(([k, Icon, name, text]) => (
+          <button key={k} className={"join-" + k} onClick={() => go("royxat/" + k)}>
+            <Icon size={40} />
+            <b>{name}</b>
+            <small>{text}</small>
+            <span>{open ? "Ro‘yxatdan o‘tish" : "Batafsil"} <ArrowRight size={19} /></span>
+          </button>
+        ))}
+      </section>
+    );
+  }
   function ways() {
-    const guest = !phone && (s.open || s.register);
     return (
       <section className="block ways">
         <h2>To‘garakni qanday tanlaymiz?</h2>
@@ -709,13 +743,6 @@ export default function Platform() {
             <small>Yosh, kun va vaqt bo‘yicha saralang.</small>
           </button>
         </div>
-        {guest && (
-          <p className="ways-join">
-            <b>Tanladingizmi? Ro‘yxatdan o‘ting:</b>
-            {link("royxat/oila", "Ota-ona", "blue")}
-            {link("royxat/yosh", "18 yoshgacha", "soft")}
-          </p>
-        )}
       </section>
     );
   }
@@ -795,9 +822,9 @@ export default function Platform() {
             </p>
             <button
               className="blue"
-              onClick={() => (s.open && role !== "bola" ? apply() : go("togaraklar"))}
+              onClick={() => (!s.open || role === "bola" ? go("togaraklar") : phone ? apply() : go("royxat"))}
             >
-              {s.open && role !== "bola" ? "Ariza berish" : "To‘garaklarni ko‘rish"}{" "}
+              {!s.open || role === "bola" ? "To‘garaklarni ko‘rish" : phone ? "Ariza berish" : "Ro‘yxatdan o‘tish"}{" "}
               <ArrowUpRight />
             </button>
             <button className="text" onClick={() => go("loyiha")}>
@@ -879,6 +906,7 @@ export default function Platform() {
           </div>
         </section>
         {faq()}
+        {join()}
       </>
     );
   }
