@@ -4,11 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, LocateFixed, MapPin } from "lucide-react";
 import { days, dirs, free, regions } from "../lib/engine.mjs";
 import { center, km, place } from "../lib/places.mjs";
-const country = [[37.1, 55.9], [45.6, 73.2]];
+const country = [[37.6, 57], [44.6, 72.6]];
 async function start(box, options) {
   const L = (await import("leaflet")).default;
   if (!box.isConnected || box._leaflet_id) return null;
-  const map = L.map(box, { maxBounds: [[33, 48], [49, 81]], minZoom: 5, scrollWheelZoom: false, ...options });
+  const map = L.map(box, { maxBounds: [[33, 48], [49, 81]], minZoom: 5, zoomSnap: 0.5, scrollWheelZoom: false, ...options });
   // The wheel scrolls the page until the map is clicked.
   map.on("click focus", () => map.scrollWheelZoom.enable());
   map.on("mouseout", () => map.scrollWheelZoom.disable());

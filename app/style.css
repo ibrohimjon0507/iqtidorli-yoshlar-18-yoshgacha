@@ -2437,3 +2437,4 @@ header.site~.visit{top:84px}
 @media(max-width:767px){.ways>div{grid-template-columns:minmax(0,1fr)}.way-test{grid-template-columns:minmax(0,1fr)}.way-test>span{padding:26px 26px 0}.way-test img{min-height:0;height:190px}.way-test b{font-size:30px}
 .map-tools label{margin-left:0}.map-tools>.blue{width:100%}.career-head{padding:26px 22px;border-radius:26px}.career-answers{grid-template-columns:minmax(0,1fr)}.career.ask>img{height:25vh}.career.ask h2{margin:16px 0;min-height:3.6em}
 .iq-doors .join{grid-template-columns:minmax(0,1fr)}.iq-doors .join button{padding:26px 24px}.youth-steps>li{grid-template-columns:48px minmax(0,1fr);padding:18px;gap:14px}.youth-steps>li>span:first-child{width:48px;height:48px}.youth-steps>li>:nth-child(3){grid-column:1/-1}}
+.map-list .map-empty>button{display:inline-flex;grid-template-columns:none;width:auto;padding:0 24px;min-height:52px}.map-tools label{white-space:nowrap}
