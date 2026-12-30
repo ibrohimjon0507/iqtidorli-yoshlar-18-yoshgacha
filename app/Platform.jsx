@@ -90,6 +90,7 @@ import { CoachPanel, KidPanel, ParentPanel, SponsorPanel } from "./Panels";
 import { Register } from "./Register";
 import { Control } from "./Control";
 import { ClubMap } from "./Map";
+import { RegionMap } from "./Regions";
 import { CareerTest } from "./Career";
 import { outcome } from "../lib/career.mjs";
 import Splash from "./Splash";
@@ -818,6 +819,13 @@ export default function Platform() {
         </section>
         {quick()}
         {ways()}
+        <section className="block">
+          <div className="head">
+            <h2>Interaktiv xarita</h2>
+            {link("xarita", <>Kattaroq ko‘rish <ArrowRight /></>, "text")}
+          </div>
+          <RegionMap s={s} groups={groups.filter((g) => enabled(s, g))} go={go} />
+        </section>
         {groups.some((g) => enabled(s, g)) && stats()}
         <section className="block">
           <div className="head">

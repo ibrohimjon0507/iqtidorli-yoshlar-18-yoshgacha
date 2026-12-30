@@ -1,8 +1,9 @@
 "use client";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, LocateFixed, MapPin } from "lucide-react";
+import { ArrowRight, LocateFixed, Map as MapIcon, MapPin } from "lucide-react";
 import { days, dirs, free, regions } from "../lib/engine.mjs";
+import { RegionMap } from "./Regions";
 import { center, km, place } from "../lib/places.mjs";
 const country = [[37.6, 57], [44.6, 72.6]];
 async function start(box, options) {
@@ -20,6 +21,7 @@ async function start(box, options) {
   return { L, map };
 }
 export function ClubMap({ s, groups, go, wish, wished, focus }) {
+  const [street, turn] = useState(!!focus);
   const [d, setD] = useState(""),
     [years, setYears] = useState(""),
     [me, locate] = useState(null),
@@ -36,6 +38,7 @@ export function ClubMap({ s, groups, go, wish, wished, focus }) {
   }, [groups, d, years, me]);
   const signature = list.map((x) => x.g.id + x.at.lat + x.at.lng).sort().join();
   useEffect(() => {
+    if (!street) return;
     let gone = false, map;
     start(box.current, {}).then((x) => {
       if (!x) return;
@@ -43,14 +46,14 @@ export function ClubMap({ s, groups, go, wish, wished, focus }) {
       if (gone) return map.remove();
       live.current = x;
       map.fitBounds(country);
-      mark(1);
+      mark((n) => n + 1);
     });
     return () => {
       gone = true;
-      live.current = null;
+      live.current = layer.current = dot.current = null;
       map?.remove();
     };
-  }, []);
+  }, [street]);
   // One pin per place; clubs under the same roof share it.
   useEffect(() => {
     const x = live.current;
@@ -99,6 +102,7 @@ export function ClubMap({ s, groups, go, wish, wished, focus }) {
     if (window.innerWidth < 900) box.current.scrollIntoView({ block: "center", behavior: "smooth" });
   };
   const near = () => {
+    turn(true);
     if (!navigator.geolocation) return say("Brauzeringiz joylashuvni aniqlay olmaydi.");
     say("Joylashuv aniqlanmoqda…");
     navigator.geolocation.getCurrentPosition(
@@ -112,6 +116,10 @@ export function ClubMap({ s, groups, go, wish, wished, focus }) {
   };
   return (
     <section className="club-map">
+      <div className="map-kind" role="group" aria-label="Xarita turi">
+        <button type="button" aria-pressed={!street} onClick={() => turn(false)}><MapIcon size={19} /> Viloyatlar</button>
+        <button type="button" aria-pressed={street} onClick={() => turn(true)}><MapPin size={19} /> Aniq manzil</button>
+      </div>
       <div className="map-tools">
         <div className="map-dirs" role="group" aria-label="Yo‘nalish">
           {[["", "Hammasi"], ...dirs.map((x, i) => [String(i), x])].map(([k, x]) => (
@@ -128,7 +136,8 @@ export function ClubMap({ s, groups, go, wish, wished, focus }) {
         <button type="button" className="blue" onClick={near}><LocateFixed size={19} /> Menga yaqinlari</button>
       </div>
       {note && <p className="map-note" role="status">{note}</p>}
-      <div className="map-split">
+      {!street && <RegionMap s={s} groups={list.map((v) => v.g)} go={go} />}
+      {street && <div className="map-split">
         <div className="map-box" ref={box} translate="no" aria-label="To‘garaklar xaritasi" />
         <ul className="map-list">
           {list.map((v) => {
@@ -171,7 +180,7 @@ export function ClubMap({ s, groups, go, wish, wished, focus }) {
             </li>
           )}
         </ul>
-      </div>
+      </div>}
     </section>
   );
 }
