@@ -344,6 +344,10 @@ test("A club can be saved and opened in one step; mistakes are named", () => {
   assert.throws(() => go({ days: [] }), /dars kunini/);
   assert.throws(() => go({ funded: 20 }), /sig‘imdan/);
   assert.throws(() => go({ min: 12, max: 8 }), /kichik yosh/);
+  assert.equal(go({ lat: 41.274033, lng: 69.203911 }).groups[0].lat, 41.274033);
+  assert.equal(go({ lat: null, lng: null }).groups[0].lat, null);
+  assert.throws(() => go({ lat: 10.5, lng: 20.5 }), /Xaritada/);
+  assert.throws(() => go({ lat: 41.2, lng: null }), /Xaritada/);
   const closed = go({ open: false }), on = go({ open: true });
   assert.ok(closed.disabled.includes(id) && !closed.active.includes(1));
   assert.ok(!on.disabled.includes(id) && on.active.includes(1) && !("open" in on.groups[0]));

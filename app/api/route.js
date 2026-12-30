@@ -1,5 +1,6 @@
 import { LIMIT, readAvatar, saveAvatar } from "../../lib/avatar.mjs";
 import { PHOTO_LIMIT, dropPhoto, readPhoto, savePhoto } from "../../lib/photos.mjs";
+import { decide, sweep } from "../../lib/youth.mjs";
 import { register } from "../../lib/register.mjs";
 import { allowed, begin, dress, end, person } from "../../lib/visit.mjs";
 import { people, secret } from "../../lib/people.mjs";
@@ -83,6 +84,7 @@ async function sample(tx, user, { op, id, p, rev }) {
         await (op === "demoClear" ? demo.clear(tx) : demo.fill(tx));
         s = await demo.load(tx);
       } else if (op === "avatar") await saveAvatar(tx, user.login, p.image);
+      else if (op === "youthOk") await decide(tx, s, user, { id, p });
       else if (op === "photo") await savePhoto(tx, s, user, p);
       else if (op === "dropPhoto") await dropPhoto(tx, s, user, id);
       else if (["vault", "demoKeys"].includes(op)) keys = await vault(tx, s, user, { op, p });
@@ -214,6 +216,7 @@ export async function POST(req) {
       if (write) {
         // Lesson pictures live 14 days, also when no new ones are added.
         await tx`delete from iq_photos where at<now()-interval '14 days'`;
+        await sweep(tx, s);
         try {
           if (
             cmd.op === "apply" &&
@@ -228,6 +231,7 @@ export async function POST(req) {
               open: flags(s).open,
               version: flags(s).version,
             });
+          else if (cmd.op === "youthOk") await decide(tx, s, user, cmd);
           else if (cmd.op === "photo") await savePhoto(tx, s, user, cmd.p);
           else if (cmd.op === "dropPhoto") await dropPhoto(tx, s, user, cmd.id);
           else if (["vault", "demoKeys"].includes(cmd.op))

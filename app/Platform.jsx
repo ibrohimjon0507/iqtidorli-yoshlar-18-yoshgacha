@@ -89,13 +89,17 @@ import { Showcase, VisitBar } from "./Visit";
 import { CoachPanel, KidPanel, ParentPanel, SponsorPanel } from "./Panels";
 import { Register } from "./Register";
 import { Control } from "./Control";
+import { ClubMap } from "./Map";
+import { CareerTest } from "./Career";
+import { outcome } from "../lib/career.mjs";
 import Splash from "./Splash";
 const nav = {
-  loyiha: "Loyiha haqida",
   togaraklar: "To‘garaklar",
-  hamkorlik: "Hamkorlik",
+  xarita: "Xarita",
+  test: "Kasb testi",
   natijalar: "Natijalar",
   kashfiyotlar: "Bizning kashfiyotlarimiz",
+  hamkorlik: "Hamkorlik",
   yordam: "Yordam",
 };
 const icons = [Palette, Cpu, Trophy];
@@ -342,6 +346,7 @@ export default function Platform() {
     [tab, Tab] = useState("umumiy"),
     [region, H] = useState(0),
     [view, V] = useState(""),
+    [given, Given] = useState(null),
     [online, O] = useState(true);
   const groups = s.groups,
     get = (id) => groups.find((g) => g.id === id),
@@ -539,6 +544,7 @@ export default function Platform() {
     };
     init();
     F(read("filters", blank));
+    Given(read("test", null));
     L(read("lang", read("cy", false) ? "cyrl" : "uz"));
     A(draft());
     run("read");
@@ -663,6 +669,55 @@ export default function Platform() {
     Step(0);
     go("ariza");
   }
+  // A young person collects wishes; the parent turns one into an application.
+  const chooses = role === "bola" && s.me && !s.apps.length;
+  const wished = chooses ? s.me.wishes : [];
+  const wish = chooses
+    ? (k) => run("wish", "wish", { test: s.me.test, wishes: wished.includes(k) ? wished.filter((x) => x !== k) : [...wished, k] })
+    : undefined;
+  function applyFor(y, k) {
+    const g = get(k), t = topics.find((v) => v.slug === k);
+    apply(g);
+    A((a) => ({
+      ...a, youth: true, first: y.first, last: y.last, birth: y.birth,
+      ...(t ? { d: t.d, club: t.name } : {}),
+    }));
+  }
+  function ways() {
+    const guest = !phone && (s.open || s.register);
+    return (
+      <section className="block ways">
+        <h2>To‘garakni qanday tanlaymiz?</h2>
+        <div>
+          <button className="way-test" onClick={() => go("test")}>
+            <span>
+              <b>Kasb testi</b>
+              <small>13 ta oson savol. Bolaga yaqin kasb va to‘garaklarni ko‘rsatadi.</small>
+              <i>Boshlash <ArrowRight size={18} /></i>
+            </span>
+            <img src="/topics/robotics.jpg" alt="" loading="lazy" />
+          </button>
+          <button className="way-map" onClick={() => go("xarita")}>
+            <MapPin size={30} />
+            <b>Xarita</b>
+            <small>Uyingizga yaqin to‘garakni toping.</small>
+          </button>
+          <button className="way-list" onClick={() => go("togaraklar")}>
+            <Layers size={30} />
+            <b>Ro‘yxat</b>
+            <small>Yosh, kun va vaqt bo‘yicha saralang.</small>
+          </button>
+        </div>
+        {guest && (
+          <p className="ways-join">
+            <b>Tanladingizmi? Ro‘yxatdan o‘ting:</b>
+            {link("royxat/oila", "Ota-ona", "blue")}
+            {link("royxat/yosh", "18 yoshgacha", "soft")}
+          </p>
+        )}
+      </section>
+    );
+  }
   function quick() {
     if (!groups.some((g) => enabled(s, g)))
       return (
@@ -739,9 +794,9 @@ export default function Platform() {
             </p>
             <button
               className="blue"
-              onClick={() => (s.open ? apply() : go("togaraklar"))}
+              onClick={() => (s.open && role !== "bola" ? apply() : go("togaraklar"))}
             >
-              {s.open ? "Ariza berish" : "To‘garaklarni ko‘rish"}{" "}
+              {s.open && role !== "bola" ? "Ariza berish" : "To‘garaklarni ko‘rish"}{" "}
               <ArrowUpRight />
             </button>
             <button className="text" onClick={() => go("loyiha")}>
@@ -762,6 +817,7 @@ export default function Platform() {
           </div>
         </section>
         {quick()}
+        {ways()}
         {groups.some((g) => enabled(s, g)) && stats()}
         <section className="block">
           <div className="head">
@@ -982,7 +1038,12 @@ export default function Platform() {
         </section>
         <h3>{list.length ? "Guruhlar" : "Hozircha tasdiqlangan guruh yo‘q"}</h3>
         <div className="grid">{list.map(groupCard)}</div>
-        {s.open && (
+        {wish && (
+          <button className={wished.includes(t.slug) ? "soft" : "blue"} disabled={busy} onClick={() => wish(t.slug)}>
+            {wished.includes(t.slug) ? "Tanlandi ✓" : "Shu yo‘nalishni tanlash"}
+          </button>
+        )}
+        {s.open && role !== "bola" && (
           <button
             className="blue"
             onClick={() => {
@@ -1042,7 +1103,8 @@ export default function Platform() {
       <>
         <div className="head">
           <h2>To‘garaklar</h2>
-          {s.open && <button className="blue" onClick={() => apply()}>Ariza berish <ArrowRight /></button>}
+          {link("xarita", <><MapPin size={18} /> Xaritada ko‘rish</>, "soft")}
+          {s.open && role !== "bola" && <button className="blue" onClick={() => apply()}>Ariza berish <ArrowRight /></button>}
         </div>
         {!has && (
           <p>
@@ -1157,7 +1219,7 @@ export default function Platform() {
             </div>
           </>
         )}
-        {s.open && (
+        {s.open && role !== "bola" && (
           <button className="blue gap" onClick={() => apply()}>
             To‘garak so‘rash <ArrowRight />
           </button>
@@ -1180,17 +1242,20 @@ export default function Platform() {
           <p>
             {regions[g.r]}, {g.town}, {g.street} mahallasi, {g.address}
           </p>
+          {link("xarita/" + g.id, "Xaritada ko‘rish", "text")}{" "}
           <a
             target="_blank"
             rel="noreferrer"
             href={
               "https://www.google.com/maps/search/?api=1&query=" +
               encodeURIComponent(
-                g.town + " " + g.street + " " + g.address + " Uzbekistan",
+                Number.isFinite(g.lat)
+                  ? g.lat + "," + g.lng
+                  : g.town + " " + g.street + " " + g.address + " Uzbekistan",
               )
             }
           >
-            Xaritada ochish ↗
+            Yo‘l ko‘rsatish ↗
           </a>
           <p>
             Ustoz · {g.teacher}
@@ -1207,6 +1272,11 @@ export default function Platform() {
           </p>
           <b>Oila to‘lovi 0 so‘m · {free(s, g)} ta bo‘sh o‘rin</b>
           <div className="row">
+            {wish ? (
+              <button className={wished.includes(g.id) ? "soft" : "blue"} disabled={busy} onClick={() => wish(g.id)}>
+                {wished.includes(g.id) ? "Tanlandi ✓" : "Tanlash"}
+              </button>
+            ) : role !== "bola" && (
             <button
               className="blue"
               disabled={!s.open}
@@ -1219,6 +1289,7 @@ export default function Platform() {
                   : "Joy kutish"}{" "}
               <ArrowRight />
             </button>
+            )}
             {link("togaraklar", "Katalogga qaytish")}
           </div>
         </div>
@@ -1249,6 +1320,7 @@ export default function Platform() {
       <Input
         key={k}
         required={required}
+        readOnly={!!a.youth && ["first", "last", "birth"].includes(k)}
         label={t}
         type={type}
         value={a[k]}
@@ -1851,14 +1923,14 @@ export default function Platform() {
         {pledges}
       </>
     );
-    const frame = { s, run, busy, tab, Tab, request };
+    const frame = { s, run, busy, tab, Tab, request, go };
     const panels = {
       admin: () => <Admin {...frame} {...{ open, xlsx, stamp, link }} />,
       sayt: () => <Admin {...frame} {...{ open, xlsx, stamp }} site />,
       ustoz: () => <CoachPanel {...frame} />,
       homiy: () => <SponsorPanel {...frame} link={link} pledges={pledges} />,
       bola: () => <KidPanel {...frame} />,
-      oila: () => <ParentPanel {...frame} applications={applications} extra={extra} />,
+      oila: () => <ParentPanel {...frame} applications={applications} extra={extra} applyFor={applyFor} />,
     };
     const titles = {
       admin: "Super admin paneli",
@@ -2179,6 +2251,7 @@ export default function Platform() {
       </span>
     </>
   );
+  const open_ = groups.filter((g) => enabled(s, g));
   const body = () => {
     switch (page) {
       case "":
@@ -2187,6 +2260,21 @@ export default function Platform() {
         return catalog();
       case "mavzu":
         return subject(topics.find((t) => t.slug === id));
+      case "xarita":
+        return (
+          <>
+            <h2>To‘garaklar xaritasi</h2>
+            <ClubMap s={s} groups={open_} go={go} wish={wish} wished={wished} focus={id} />
+          </>
+        );
+      case "test":
+        return (
+          <CareerTest
+            s={s} given={given} go={go} wish={wish} wished={wished}
+            keep={(v) => { Given(v); save("test", v); }}
+            done={(r) => chooses && run("wish", "wish", { test: r.top, wishes: wished })}
+          />
+        );
       case "guruh":
         return detail(get(id));
       case "riz":
@@ -2198,7 +2286,7 @@ export default function Platform() {
         );
       case "royxat":
         return (
-          <Register {...{ s, run, busy, go, link, otp, Otp, pin, Pin }} kind={id || ""} key={id || "who"} />
+          <Register {...{ s, run, busy, go, link, otp, Otp, pin, Pin }} extra={{ test: given ? outcome(given).top : [], wishes: [] }} kind={id || ""} key={id || "who"} />
         );
       case "kirish":
         return login();
@@ -2347,7 +2435,7 @@ export default function Platform() {
           <button
             className="text back"
             onClick={() =>
-              go(["guruh", "mavzu"].includes(page) ? "togaraklar" : "")
+              go(["guruh", "mavzu"].includes(page) ? "togaraklar" : page === "xarita" && id ? "guruh/" + id : "")
             }
           >
             <ArrowLeft size={18} />

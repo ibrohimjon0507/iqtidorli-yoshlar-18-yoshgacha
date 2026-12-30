@@ -131,7 +131,12 @@ export function Login({ s, kind, admin, busy, run, go, link, tel, Tel, otp, Otp,
           {(s.register || (s.open && family)) && ["oila", "ustoz", "homiy"].includes(kind) && (
             <p>Hisobingiz yo‘qmi? {link("royxat/" + kind, "Ro‘yxatdan o‘tish", "text")}</p>
           )}
-          {kind === "bola" && <p>Login va parolni ota-onangiz o‘z kabinetidan ochib beradi.</p>}
+          {kind === "bola" && (
+            <p>
+              Loginni ota-onang ochib beradi yoki o‘zing hisob ochasan.{" "}
+              {(s.register || s.open) && link("royxat/yosh", "Ro‘yxatdan o‘tish", "text")}
+            </p>
+          )}
           {family && (
             <button type="button" className="text" onClick={() => bot(true)}>
               Parolim yo‘q yoki esimda emas · Telegram orqali

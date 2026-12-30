@@ -16,6 +16,7 @@ import { ContestEditor, Contests, Pupils, Results } from "./Results";
 import { PhotoStep } from "./Photo";
 import { Schedule } from "./Schedule";
 import { Shell } from "./Shell";
+import { YouthHome, YouthRequests } from "./Youth";
 const account = (s) => (s.demo ? [] : [["Hisobim", [["parol", "Parol", KeyRound]]]]);
 
 export function CoachPanel({ s, run, busy, tab, Tab, request }) {
@@ -250,7 +251,7 @@ function Share({ s, run, busy }) {
     </div>
   );
 }
-export function ParentPanel({ s, run, busy, tab, Tab, applications, extra, request }) {
+export function ParentPanel({ s, run, busy, tab, Tab, applications, extra, request, applyFor }) {
   const [id, pick] = useState("");
   const family = (part) => <Family {...{ s, run, busy, part, id, request }} setId={pick} />;
   const a = s.apps.find((x) => x.id === id) || s.apps[0];
@@ -263,7 +264,7 @@ export function ParentPanel({ s, run, busy, tab, Tab, applications, extra, reque
     ...account(s),
   ];
   return (
-    <Shell label="Ota-ona bo‘limlari" menu={menu} tab={tab} Tab={Tab} waiting={{ umumiy: s.apps.reduce((v, x) => v + pending(x), 0), aloqa: unread, arizalar: offers }}
+    <Shell label="Ota-ona bo‘limlari" menu={menu} tab={tab} Tab={Tab} waiting={{ umumiy: s.apps.reduce((v, x) => v + pending(x), 0) + (s.youths || []).filter((y) => y.status === "wait").length, aloqa: unread, arizalar: offers }}
       notes={{
         jadval: "Qaysi kuni, soat nechada va qayerda.",
         davomat: "Davomatni faqat trener belgilaydi, siz ko‘rasiz.",
@@ -278,7 +279,8 @@ export function ParentPanel({ s, run, busy, tab, Tab, applications, extra, reque
         <>
           {now === "umumiy" && (
             <>
-              {!s.apps.length && <Guide role="oila" />}
+              <YouthRequests s={s} run={run} busy={busy} applyFor={applyFor} />
+              {!s.apps.length && !s.youths?.length && <Guide role="oila" />}
               {offers > 0 && (
                 <button type="button" className="iq-note offer" onClick={() => go("arizalar")}>Joy taklif qilindi. Javob berish uchun oching.</button>
               )}
@@ -312,10 +314,12 @@ export function ParentPanel({ s, run, busy, tab, Tab, applications, extra, reque
 }
 
 const mine = (s) => s.groups.filter((g) => s.apps.some((a) => a.group === g.id && active(a)));
-export function KidPanel({ s, run, busy, tab, Tab }) {
+export function KidPanel({ s, run, busy, tab, Tab, go }) {
+  // Registered alone and has no club yet: test, choice, parent.
+  const fresh = s.me && !s.apps.length;
   const family = (part) => <Family {...{ s, run, busy, part }} self />;
   const menu = [
-    ["", [["umumiy", "Bugun", House], ["jadval", "Dars jadvali", CalendarClock], ["davomat", "Davomatim", CalendarDays], ["natija", "Natijalarim", Trophy]]],
+    ["", fresh ? [["umumiy", "Boshlash", House]] : [["umumiy", "Bugun", House], ["jadval", "Dars jadvali", CalendarClock], ["davomat", "Davomatim", CalendarDays], ["natija", "Natijalarim", Trophy]]],
     ...account(s),
   ];
   return (
@@ -328,7 +332,8 @@ export function KidPanel({ s, run, busy, tab, Tab }) {
       }}>
       {(now) => (
         <>
-          {["umumiy", "davomat", "natija"].includes(now) && family(now)}
+          {fresh && now === "umumiy" && <YouthHome s={s} run={run} busy={busy} go={go} />}
+          {!fresh && ["umumiy", "davomat", "natija"].includes(now) && family(now)}
           {now === "jadval" && <Schedule groups={mine(s)} />}
           {now === "parol" && <OwnPassword s={s} run={run} busy={busy} />}
         </>

@@ -28,6 +28,7 @@ export const actions = {
   resolve: "Hisobni qayta hisobladi", pay: "To‘lovni kiritdi", pledge: "Homiylik taklif qildi",
   contract: "Shartnoma tuzdi", revoke: "Taklifni qaytardi", center: "Markaz qo‘shdi",
   approve: "Markazni tasdiqladi", ticket: "Murojaat yubordi", reply: "Murojaatga javob berdi",
+  wish: "To‘garak tanladi", youthOk: "Farzandi hisobiga javob berdi",
   message: "Xabar yozdi", saveGroup: "To‘garakni saqladi", group: "To‘garakni ochdi yoki yopdi",
   area: "Hududni ochdi yoki yopdi", settings: "Muddatlarni o‘zgartirdi", signin: "Kirish usulini o‘zgartirdi",
   invite: "Foydalanuvchi qo‘shdi", removeStaff: "Kirish huquqini bekor qildi",

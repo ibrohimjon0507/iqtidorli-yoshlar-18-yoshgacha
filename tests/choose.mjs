@@ -1,0 +1,66 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fields, outcome, questions } from "../lib/career.mjs";
+import { topics } from "../lib/topics.mjs";
+import { inside, km, place } from "../lib/places.mjs";
+import { applicant, childKey, decide, sweep } from "../lib/youth.mjs";
+import { execute, view } from "../lib/access.mjs";
+import { initial } from "../lib/engine.mjs";
+import { build } from "../lib/demo.mjs";
+const by = (...keys) => questions.map(([k]) => (keys.includes(k) ? 2 : 0));
+test("The interest test leads to fitting clubs and every club can come up", () => {
+  assert.equal(outcome(by("tech")).top[0], "tech");
+  assert.ok(outcome(by("tech")).topics.includes("robotics"));
+  assert.ok(outcome(by("sport", "team")).topics.every((x) => topics.find((t) => t.slug === x).d === 2));
+  assert.ok(["programming", "cybersecurity"].every((x) => outcome(by("code", "logic")).topics.includes(x)));
+  for (const v of [0, 1, 2]) assert.equal(outcome(questions.map(() => v)).clear, false);
+  const seen = new Set();
+  const keys = [...new Set(questions.map(([k]) => k))];
+  for (let m = 1; m < 1 << keys.length; m++) for (const x of outcome(by(...keys.filter((_, i) => m & (1 << i)))).topics) seen.add(x);
+  assert.deepEqual(topics.map((t) => t.slug).filter((x) => !seen.has(x)), []);
+  assert.ok(outcome(by("hands")).top.every((k) => fields[k]));
+});
+test("Every club has a place on the map; only exact marks count as exact", () => {
+  const s = build();
+  assert.ok(s.groups.every((g) => place(g).exact && inside(place(g).lat, place(g).lng)));
+  const p = place({ r: 10, town: "Urgut tumani" });
+  assert.ok(!p.exact && p.lat === 39.402);
+  assert.ok(!inside(0, 0) && !inside(null, null));
+  assert.ok(Math.abs(km({ lat: 41.311, lng: 69.28 }, { lat: 39.654, lng: 66.96 }) - 270) < 15);
+});
+test("A young person needs an age of 10 to 17 and another phone for the parent", () => {
+  const p = { first: "Ali", last: "Valiyev", birth: "2012-01-01", parent: "+998901112233" };
+  assert.equal(applicant(p, "+998900000001").first, "Ali");
+  for (const x of [{ birth: "2001-01-01" }, { birth: "2022-01-01" }, { birth: "2012-13-01" }, { parent: "+998900000001" }, { parent: "1" }, { first: "" }, { last: "a|b" }])
+    assert.throws(() => applicant({ ...p, ...x }, "+998900000001"));
+});
+test("A young person only chooses; the named parent decides; silence deletes", async () => {
+  const s = initial(), calls = [];
+  const tx = (q, ...v) => (calls.push(q.join("?")), Promise.resolve(q[0].startsWith("delete from iq_staff") ? [{ phone: "x" }] : []));
+  tx.json = (x) => x;
+  const y = { id: "+998900000001", first: "Ali", last: "Valiyev", birth: "2012-01-01", parent: "+998901112233", status: "wait", at: Date.now(), test: [], wishes: [] };
+  s.youths = [y];
+  const kid = { role: "bola", login: y.id, phone: y.id, actor: "k" };
+  const mum = { role: "oila", login: y.parent, phone: y.parent, actor: "m" }, other = { ...mum, phone: "+998909999999", login: "+998909999999" };
+  const wish = (p, u = kid) => execute(s, u, { op: "wish", id: "wish", p, rev: s.audit.length }, false);
+  wish({ test: ["tech", "hack"], wishes: ["robotics", "nothing"] });
+  assert.deepEqual([y.test, y.wishes], [["tech"], ["robotics"]]);
+  assert.throws(() => wish({ wishes: [1, 2, 3, 4, 5, 6] }));
+  assert.throws(() => wish({}, mum));
+  assert.throws(() => execute(s, kid, { op: "apply", id: "IQ-1", p: {}, rev: s.audit.length }, true));
+  assert.equal(view(s, other).youths.length, 0);
+  assert.equal(view(s, mum).youths.length, 1);
+  assert.equal(view(s, null).youths, undefined);
+  await assert.rejects(decide(tx, s, other, { id: y.id, p: { on: true, consent: true } }));
+  await assert.rejects(decide(tx, s, mum, { id: y.id, p: { on: true } }));
+  await decide(tx, s, mum, { id: y.id, p: { on: true, consent: true } });
+  assert.equal(y.status, "ok");
+  assert.equal(childKey(y), "ali|valiyev|2012-01-01|+998901112233");
+  y.at = 0;
+  await sweep(tx, s);
+  assert.equal(s.youths.length, 1);
+  y.status = "wait";
+  await sweep(tx, s);
+  assert.equal(s.youths.length, 0);
+  assert.ok(calls.some((q) => q.startsWith("delete from iq_staff")));
+});

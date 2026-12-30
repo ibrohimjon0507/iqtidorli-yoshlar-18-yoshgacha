@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, Baby, Dumbbell, Eye, Globe, HandHeart, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, Baby, Compass, Dumbbell, Eye, Globe, HandHeart, ShieldCheck, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { roles } from "../lib/engine.mjs";
 import { topics } from "../lib/topics.mjs";
@@ -45,6 +45,7 @@ const shows = [
   ["homiy-demo", "Homiy", "Bolalarning o‘sishi va o‘rinlari", HandHeart],
   ["madina-oila", "Ota-ona", "Farzandining davomati va natijalari", Users],
   ["madina-demo", "Iqtidorli yosh", "O‘z darslari va yutuqlari", Baby],
+  ["yosh-demo", "Yangi yosh", "O‘zi ro‘yxatdan o‘tgan, to‘garak tanlayapti", Compass],
 ];
 function Courses({ request, run, busy }) {
   const [people, set] = useState([]),

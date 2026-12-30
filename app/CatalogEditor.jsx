@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
+import { PlacePick } from "./Map";
 import { topics } from "../lib/topics.mjs";
 import { regions, days, today } from "../lib/engine.mjs";
 export function CatalogEditor({ run, busy, groups, start, close, preset = "" }) {
@@ -10,7 +11,9 @@ export function CatalogEditor({ run, busy, groups, start, close, preset = "" }) 
       name: topics.find((t) => t.slug === preset)?.name,
     };
   const [photo, choose] = useState(""),
-    [error, fail] = useState("");
+    [error, fail] = useState(""),
+    [r, region] = useState(g.r ?? ""),
+    [town, setTown] = useState(g.town || "");
   const field = ([k, l, type = "text", min = 0, max, value = "", hint]) => (
     <label key={k}>
       {l}
@@ -23,6 +26,7 @@ export function CatalogEditor({ run, busy, groups, start, close, preset = "" }) 
         maxLength={150}
         placeholder={hint}
         defaultValue={g[k] ?? value}
+        onBlur={k === "town" ? (e) => setTown(e.target.value) : undefined}
       />
     </label>
   );
@@ -56,6 +60,7 @@ export function CatalogEditor({ run, busy, groups, start, close, preset = "" }) 
             "funded",
           ])
             p[k] = Number(p[k]);
+          for (const k of ["lat", "lng"]) p[k] = p[k] === "" ? null : Number(p[k]);
           // Morning until 12, afternoon until 17, then evening.
           const hour = +p.time.slice(0, 2);
           p.slot = hour < 12 ? 0 : hour < 17 ? 1 : 2;
@@ -95,7 +100,7 @@ export function CatalogEditor({ run, busy, groups, start, close, preset = "" }) 
         )}
         <label>
           Viloyat
-          <select name="r" required defaultValue={g.r ?? ""}>
+          <select name="r" required value={r} onChange={(e) => region(e.target.value)}>
             <option value="">Tanlang</option>
             {regions.map((r, i) => (
               <option key={r} value={i}>
@@ -117,6 +122,7 @@ export function CatalogEditor({ run, busy, groups, start, close, preset = "" }) 
           ["start", "Boshlanish sanasi", "date", 0, undefined, today()],
           ["time", "Dars vaqti", "time", 0, undefined, "15:00"],
         ].map(field)}
+        <PlacePick g={g} r={r} town={town} />
         <fieldset className="day-pick">
           <legend>Dars kunlari</legend>
           {days.map((d) => (

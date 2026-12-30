@@ -5,7 +5,7 @@ import { execute, view } from "../lib/access.mjs";
 import { age, today } from "../lib/engine.mjs";
 const user = (login) => {
   const { profile } = accounts.find((a) => a.login === login);
-  return { ...profile, phone: profile.phone || login, actor: login };
+  return { ...profile, phone: profile.phone || login, login, actor: login };
 };
 test("Demo cabinets are filled on any day of the year and each sees its own part", () => {
   for (const day of ["2026-12-22", "2027-01-01", "2027-03-01", "2028-02-29"]) {
@@ -112,7 +112,7 @@ test("Every course has a coach, five pupils, parents, a timetable and attendance
     assert.equal(view(s, user(coach[0].login)).apps.length, 5);
     assert.ok(g.days.length && g.time);
   }
-  for (const a of accounts.filter((x) => x.profile.role === "bola")) {
+  for (const a of accounts.filter((x) => x.profile.role === "bola" && x.profile.child)) {
     const seen = view(s, user(a.login));
     assert.equal(seen.apps.length, 1);
     assert.ok(seen.apps[0].roll.length > 5 && seen.groups.some((g) => g.id === seen.apps[0].group));
